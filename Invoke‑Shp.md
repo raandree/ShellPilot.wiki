@@ -1,0 +1,938 @@
+## SYNOPSIS
+Sends a prompt to GitHub Copilot and returns the response with usage and cost.
+
+## SYNTAX
+
+### InlinePrompt (Default)
+```
+Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-InstructionPath <String[]>]
+ [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing] [-DisableFileAccess]
+ [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
+ [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>]
+ [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
+ [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
+ [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [<CommonParameters>]
+```
+
+### PromptFromFile
+```
+Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPromptPath <String[]>] [-InstructionPath <String[]>]
+ [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing] [-DisableFileAccess]
+ [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
+ [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>]
+ [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
+ [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
+ [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [<CommonParameters>]
+```
+
+## DESCRIPTION
+Obtains a Copilot session token, sends -Prompt to the chat API (falling
+back to the responses API for models that require it), streams the reply
+to the host by default, and runs a tool-calling loop that lets the model
+fetch web pages, read/list/create/write local files, run shell commands,
+and ask the user questions on the console.
+All four tool categories are
+on by default; turn them off individually with -DisableBrowsing (the
+fetch_url tool), -DisableFileAccess (read_file / list_directory /
+write_file / create_directory), -DisableTerminal (run_command), and
+-DisableUserPrompts (ask_user).
+Pass -DisableStreaming for a single
+buffered reply instead of live token streaming.
+
+Point -SkillPath at one or more skill roots and/or -InstructionRoot at
+one or more instruction roots to let the model discover skills and
+*.instructions.md files by name and description and pull the full body
+on demand (progressive disclosure).
+
+The returned object includes the answer text, token usage, an estimated
+USD cost and credit count (from the module price table), the tool calls
+executed, timing, and the raw response.
+Every call is also appended to
+the per-session usage log (see Get-ShpUsage).
+
+The -Model parameter supports tab-completion backed by Get-ShpModelName.
+
+## EXAMPLES
+
+### EXAMPLE 1
+```
+Invoke-Shp -Prompt 'Hello in one sentence.'
+```
+
+Sends a simple prompt using the default model.
+
+### EXAMPLE 2
+```
+Invoke-Shp -Model claude-haiku-4.5 -Prompt 'Summarise PowerShell splatting in 2 lines.'
+```
+
+Selects a specific (cheaper) model for the request.
+
+### EXAMPLE 3
+```
+Invoke-Shp -Prompt 'What changed on https://github.com/PowerShell/PowerShell today?'
+```
+
+Browsing is on by default, so the model can use the fetch_url tool to
+read the page before answering.
+
+### EXAMPLE 4
+```
+Invoke-Shp -Prompt 'Summarise PowerShell splatting in 2 lines.' -DisableBrowsing
+```
+
+Disables the fetch_url tool for a pure offline-style completion.
+
+### EXAMPLE 5
+```
+Invoke-Shp -Prompt 'Review the error handling in .\ShellPilot\ShellPilot.psm1 and suggest improvements.'
+```
+
+File access is on by default, so the model can call read_file (and
+list_directory to discover paths) to read the file before answering.
+The returned object's FilesRead lists what it actually read.
+
+### EXAMPLE 6
+```
+Invoke-Shp -Prompt 'Explain this prompt.' -DisableFileAccess
+```
+
+Disables the file tools (read_file / list_directory / write_file /
+create_directory) for this call.
+
+### EXAMPLE 7
+```
+Invoke-Shp -Prompt 'Refactor this loop.' -SystemPrompt 'You are a terse senior PowerShell engineer. Reply with code only, no prose.'
+```
+
+Adds an ad-hoc (literal) system instruction on top of the built-in persona.
+
+### EXAMPLE 8
+```
+Invoke-Shp -Prompt 'Refactor this loop.' -SystemPromptPath 'C:\Users\me\.copilot\agents\Software Engineer Agent.agent.md'
+```
+
+Reads the system prompt from a file (front-matter stripped) instead of
+passing literal text.
+Mutually exclusive with -SystemPrompt.
+
+### EXAMPLE 9
+```
+Invoke-Shp -Prompt 'Write a function to parse a CSV.' -InstructionPath .\.github\instructions\powershell.instructions.md, .\Skills\style\SKILL.md
+```
+
+Loads two customisation files - a VS Code instruction file and a skill -
+strips their YAML front-matter, and injects both bodies into the system
+prompt.
+
+### EXAMPLE 10
+```
+Invoke-Shp -Prompt 'Convert this docx to markdown.' -SkillPath C:\Users\me\.copilot\skills
+```
+
+Discovers every skill under the folder, shows the model their names and
+descriptions, and lets it call the load_skill tool to pull the full
+SKILL.md body of whichever skill is relevant (progressive disclosure).
+
+### EXAMPLE 11
+```
+Invoke-Shp -Model claude-opus-4.8 -Prompt 'Prove there are infinitely many primes.' -ReasoningEffort max
+```
+
+Requests maximum reasoning effort (the model picker's "Max") so the
+model thinks harder before answering.
+Pair with -MaxOutputTokens to cap
+the reply length.
+
+### EXAMPLE 12
+```
+Invoke-Shp -Model claude-opus-4.8 -Prompt 'Write a 2000-word essay on PowerShell.' -MaxOutputTokens 64000
+```
+
+Streaming is on by default, so the reply prints live to the host and the
+output ceiling is the model's streaming maximum (64000 tokens) rather
+than the 16000-token non-streaming cap.
+Add -DisableStreaming for a
+single buffered reply.
+
+### EXAMPLE 13
+```
+Invoke-Shp -Prompt 'Which files in this folder are larger than 1 MB? Use the terminal.'
+```
+
+Terminal access is on by default, so the model can call the run_command
+tool to run a shell command and read its output before answering.
+The
+returned object's CommandsRun lists what it executed.
+Pass
+-DisableTerminal to forbid shell access.
+
+### EXAMPLE 14
+```
+Invoke-Shp -Prompt 'Write a function following our standards.' -InstructionRoot ~/.copilot/instructions
+```
+
+Offers the model every *.instructions.md under the folder by name and
+description and lets it call load_instruction to pull the relevant ones
+itself (progressive disclosure), instead of forcing every file into the
+prompt with -InstructionPath.
+
+### EXAMPLE 15
+```
+Invoke-Shp -Prompt 'Rename my photos sensibly.'
+Get-ShpUsage -Summary
+```
+
+The model may use the ask_user tool to ask a clarifying question on the
+console (answer it and it continues).
+Afterwards Get-ShpUsage -Summary
+reports the tokens, cost and credits the session has spent.
+
+### EXAMPLE 16
+```
+Invoke-Shp -Prompt 'What is 43 + 43?'
+Invoke-Shp -Prompt 'What was the result of the last prompt?'
+```
+
+Continues a conversation: the second call automatically remembers the
+first because Invoke-Shp records every call into the running session
+chat and seeds the next call from it.
+To start over, run Clear-ShpChat.
+
+### EXAMPLE 17
+```
+$r1 = Invoke-Shp -Prompt 'Pick a number between 1 and 10.'
+$r2 = Invoke-Shp -Prompt 'Now double it.' -History $r1.History
+```
+
+Continues a conversation explicitly, with no hidden state, by passing
+the prior result's History back in.
+-History bypasses the session
+chat entirely - handy in scripts and pipelines where each invocation
+must be self-contained.
+
+## PARAMETERS
+
+### -ApiBase
+Override the API base URL for this call (opt-in alternative backend).
+Falls back to the session context (Set-ShpContext) and then to the
+Copilot session endpoint.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableBrowsing
+Turn off web browsing.
+By default the fetch_url tool is exposed to the
+model so it can retrieve web content; this switch disables it.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableFileAccess
+Turn off local file access.
+By default the read_file, list_directory,
+write_file and create_directory tools are exposed to the model so it can
+read, list, create and write files and folders (with the caller's own
+privileges, no path sandboxing); this switch disables all of them.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableProgressEvents
+Suppress the structured ShpProgress Information-stream records that
+Invoke-Shp otherwise emits for every tool call (Kind 'ToolCall') and
+every todo-list update (Kind 'TodoList').
+These records let a host
+render live tool activity without parsing the -ShowThinking host trace,
+and are silent on the console under the default InformationPreference.
+Pass this switch to turn them off.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableStreaming
+Turn off live streaming.
+By default Invoke-Shp streams the reply
+token-by-token to the host over Server-Sent Events on /chat/completions,
+giving the live "typing" experience and lifting the output ceiling to
+the model's streaming maximum (for example claude-opus-4.8 allows 64000
+output tokens streamed versus only 16000 non-streaming).
+Pass this
+switch to disable streaming and receive a single buffered reply instead;
+note this also lowers that output cap.
+The streamed text is host-only
+and never enters the pipeline; the full reply is always returned on the
+result's Content member.
+-ShowThinking now PREFERS streaming, because the
+streaming /chat/completions response carries the model's live reasoning
+trace; pass -DisableStreaming together with -ShowThinking only if you want
+the buffered /responses reasoning-summary path instead.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableTerminal
+Turn off terminal access.
+By default the run_command tool is exposed to
+the model so it can run shell commands in a child PowerShell (with the
+caller's own privileges and no sandboxing, in the session's current
+directory); this switch disables it.
+Disable it for untrusted prompts -
+full terminal access lets the model run arbitrary commands.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableTodoList
+Do not offer the model the built-in manage_todo_list tool.
+By default the
+tool is offered so the model can maintain a short ordered checklist of
+sub-tasks for a multi-step request (exactly one item in-progress at a
+time), the final normalised list is returned on the result's TodoList
+member, and a TodoList progress event is emitted on each update.
+Pass
+this switch to suppress the tool and its built-in planning guidance.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableUserPrompts
+Turn off interactive questions.
+By default the ask_user tool is exposed
+to the model so it can pause and ask you a clarifying question on the
+console (your answer is fed back into the conversation); this switch
+disables it.
+With no interactive console the tool reports that it could
+not get an answer instead of blocking, so this switch is mainly for
+forcing the model to proceed without ever asking.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableUserTools
+Do not offer the user-defined tools registered with Register-ShpTool for
+this call.
+By default any registered tool is exposed to the model.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -EditorVersion
+Editor-Version header value sent with the request.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: $script:DefaultEditorVersion
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -History
+An explicit conversation history to continue from, as returned on a
+previous result's History property (an array of objects with role and
+content members).
+Use this for stateless, scriptable multi-turn flows:
+when supplied it seeds this call (taking precedence over the
+module-scoped session chat) and the call does NOT read or write the
+session chat.
+
+By default - when -History is not supplied - Invoke-Shp seeds each
+call from the running session conversation (see Get-ShpChat), so
+follow-up prompts remember earlier turns automatically.
+Reset the
+running conversation with Clear-ShpChat to start a fresh chat.
+
+```yaml
+Type: Object[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -Image
+One or more image file paths or http(s) URLs to send with the prompt for
+vision-capable models.
+Each local file is embedded as a base64 data URI;
+each URL is passed by reference.
+Forces the chat API shape.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -InstructionPath
+One or more paths to Markdown instruction, agent, or skill files
+(*.instructions.md, *.agent.md, SKILL.md, or any *.md).
+The body of
+each file is read, its leading YAML front-matter is stripped, and the
+text is appended to the system prompt in the order given.
+This lets you
+reuse the same VS Code Copilot customisation files from the command
+line.
+
+Note on skills: only the Markdown body of a SKILL.md is injected.
+VS Code's automatic skill selection, progressive disclosure, and any
+bundled scripts or resources referenced by the skill are client-side
+features and are NOT replicated here - point -InstructionPath at the
+SKILL.md you want and (if needed) at the extra files it references.
+For
+progressive-disclosure skill loading, use -SkillPath instead.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -InstructionRoot
+One or more root folders to scan for VS Code instruction files
+(*.instructions.md, searched recursively).
+This enables progressive
+disclosure for instructions, mirroring -SkillPath: only each
+instruction's name, description and applyTo glob are injected into the
+system prompt, and the model is given a load_instruction tool that it
+calls (with an instruction name) to pull the full instruction body on
+demand.
+This lets you hand the model a whole library of instruction
+files and let it choose the relevant ones itself, instead of forcing
+every file into the prompt with -InstructionPath.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IntegrationId
+Copilot-Integration-Id header value sent with the request.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: $script:DefaultIntegrationId
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -JsonSchema
+A JSON Schema (as a JSON string) that the reply must conform to.
+Implies
+a structured reply (parsed onto ContentObject) and takes precedence over
+-ResponseFormat.
+Uses the chat API shape.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxOutputTokens
+Maximum number of tokens the model may generate in its reply (the output
+side; the context window itself is a fixed model capability - see
+Get-ShpModel's MaxContextWindowTokens).
+Sent as max_tokens on
+/chat/completions and max_output_tokens on /responses.
+Note that in the
+non-streaming mode used by default some models cap output well below
+their streaming maximum (for example claude-opus-4.8 allows 16000 tokens
+non-streaming but 64000 when streamed) - add -Stream to lift the cap.
+Omit it to leave the limit to the service.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxRetryCount
+Maximum retries on a transient (429/5xx) HTTP failure.
+Falls back to the
+session context and then the built-in default.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxToolIterations
+Maximum number of tool-calling iterations before aborting.
+Must be at
+least 1.
+Default: 25.
+This is a runaway-loop guard - each iteration is a
+billable API round-trip - so raise it for long tool-calling runs (for
+example scaffolding a whole module in one prompt), but be mindful of
+cost and time.
+The separate empty-tool-call circuit breaker still stops
+a model that signals a tool call without emitting one, independent of
+this cap.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 25
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Model
+Model id to use.
+If omitted, the session default set by Select-ShpModel
+is used, falling back to claude-opus-4.7 when no default is set.
+Tab-completion offers the ids returned by Get-ShpModelName (with a
+price-table fallback offline).
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NetworkOutageToleranceSec
+Wall-clock budget, in seconds, for riding out a connection-level network
+outage - a dropped connection that returns no HTTP response.
+The call is
+retried until this many seconds have elapsed since the first connection
+failure, then the error is rethrown.
+Falls back to the session context
+and then the built-in default (30).
+0 disables outage tolerance.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PluginVersion
+Editor-Plugin-Version header value sent with the request.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: $script:DefaultPluginVersion
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Prompt
+The user prompt to send.
+Mandatory.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ReasoningEffort
+Reasoning (thinking) effort for the model, mirroring the effort control
+in the VS Code Copilot model picker.
+Accepted values are minimal, low,
+medium, high, xhigh and max, but the set a given model supports varies -
+the API rejects an unsupported value with a clear error listing what the
+model allows.
+Sent as the reasoning_effort field on /chat/completions
+and as reasoning.effort on /responses.
+Omit it to use the model default.
+Use Get-ShpModel to see a model's ReasoningEfforts.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ResponseFormat
+Ask the model for a structured reply.
+'json_object' requests a single
+valid JSON object, which is parsed and returned on the result's
+ContentObject member; 'text' (the default) leaves the format free.
+Uses
+the chat API shape.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ShowThinking
+Stream the model's working to the host with Write-Host as the call
+progresses: a per-iteration banner, each tool call with its arguments,
+and the model's reasoning trace shown in dim italic under a 'thinking:'
+label so it is visually distinct from the answer.
+With streaming on (the
+default) the reasoning is read live from the /chat/completions stream -
+reasoning models on this backend (the Claude family) emit it as
+reasoning_text deltas, the same trace VS Code shows.
+If you also pass
+-DisableStreaming, the switch instead asks the /responses endpoint for a
+reasoning summary (models with no /responses API fall back to chat, and
+models that reject the summary retry without it).
+The trace is host-only
+colour output and does NOT enter the pipeline or the returned object; the
+full reasoning is also available afterwards on the result's Reasoning
+property.
+A model that exposes no reasoning at all still shows the
+iteration and tool-call trace, plus a one-line note that none was
+returned.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkillPath
+One or more parent folders to scan for Agent Skills (each skill is a
+sub-folder containing a SKILL.md).
+This enables progressive disclosure:
+only each skill's name and description are injected into the system
+prompt, and the model is given a load_skill tool that it calls (with a
+skill name) to pull the full SKILL.md body on demand - mirroring how
+VS Code Copilot selects and loads skills.
+Skills whose bodies are never
+requested cost almost no tokens.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SystemPrompt
+Custom system instructions (literal text) appended to the built-in
+persona.
+Use this to give the model a role, tone, or task-specific
+guidance for a single call without editing the module.
+Belongs to the
+'InlinePrompt' parameter set and is mutually exclusive with
+-SystemPromptPath.
+
+```yaml
+Type: String
+Parameter Sets: InlinePrompt
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SystemPromptPath
+One or more paths to Markdown files whose bodies are read (leading YAML
+front-matter stripped) and appended to the built-in persona as the
+system instructions.
+Use this when your system prompt lives in a file -
+e.g.
+an *.agent.md or *.instructions.md.
+Belongs to the 'PromptFromFile'
+parameter set and is mutually exclusive with -SystemPrompt.
+
+```yaml
+Type: String[]
+Parameter Sets: PromptFromFile
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TimeoutSec
+Per-request HTTP timeout in seconds.
+Falls back to the session context
+and then the built-in default.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TokenPath
+Path to the cached OAuth token file.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: $script:DefaultTokenPath
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -UserAgent
+User-Agent header value sent with the request.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: $script:DefaultUserAgent
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -UseServerSideState
+Keep the conversation state on the server (responses API): store each
+turn and continue the next one from it by id instead of replaying the
+whole history.
+Opt-in and off by default; reset with Clear-ShpChat.
+If
+the backend does not support server-side storage (the Copilot proxy is
+stateless and rejects it), the call automatically falls back to ordinary
+client-side history with a warning, so it still succeeds.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+## INPUTS
+
+## OUTPUTS
+
+### System.Management.Automation.PSCustomObject
+### The response with Content, Usage, CostUSD, Credits, ToolCalls, timing,
+### the customisation files that shaped the system prompt
+### (InstructionsApplied), the skills offered and the subset the model
+### actually loaded (SkillsAvailable / SkillsUsed), the instructions offered
+### and loaded on demand (InstructionsAvailable / InstructionsLoaded), the
+### local files the model read and wrote (FilesRead / FilesWritten), the
+### shell commands it ran (CommandsRun), the questions it asked on the
+### console (QuestionsAsked), the per-turn todo checklist it maintained
+### unless -DisableTodoList is set (TodoList), any reasoning the model exposed
+### (Reasoning), the running conversation history (History), and the raw API
+### payload.
+## NOTES
+
+## RELATED LINKS
+
+[Get-ShpModel]()
+
+[Get-ShpModelName]()
+
+[Get-ShpUsage]()
+
+
+
+
+
