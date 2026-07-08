@@ -1,4 +1,6 @@
-﻿### Commands
+﻿[Home](Home)
+
+### Commands
 
 - [Clear-ShpChat](Clear‑ShpChat)
 - [Clear-ShpContext](Clear‑ShpContext)
