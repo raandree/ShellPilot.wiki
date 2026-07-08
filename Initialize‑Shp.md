@@ -85,7 +85,7 @@ Accept wildcard characters: False
 
 ### -TokenPath
 File path for the cached token.
-Default: .copilot-demo-token in your home directory (%USERPROFILE% on
+Default: .shellpilot-token in your home directory (%USERPROFILE% on
 Windows, $HOME on Linux/macOS).
 
 ```yaml
