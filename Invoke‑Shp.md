@@ -922,6 +922,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### unless -DisableTodoList is set (TodoList), any reasoning the model exposed
 ### (Reasoning), the running conversation history (History), and the raw API
 ### payload.
+### Usage.ContextTokens is the peak single-request prompt size - how full
+### the model's context window got this turn - as opposed to
+### Usage.PromptTokens, the billed sum of input tokens across every
+### tool-calling round-trip. For a turn with no tool calls the two are
+### equal; for a multi-round-trip turn ContextTokens is the largest single
+### request's prompt while PromptTokens is their sum.
 ## NOTES
 
 ## RELATED LINKS
