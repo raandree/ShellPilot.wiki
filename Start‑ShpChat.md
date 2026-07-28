@@ -18,11 +18,14 @@ that Invoke-Shp maintains, so each turn remembers the earlier ones.
 
 A line beginning with a slash is a loop command: /exit or /quit leaves
 the session, /clear forgets the running conversation (Clear-ShpChat),
-/model <id> switches the model for later turns, and /help lists the
-commands.
-Every other line is sent to the model.
-The session honours the
-session default model (Select-ShpModel) unless -Model is given.
+/model <id> switches the model for later turns, /models lists the model
+ids you can reach, /history shows the running conversation, /retry drops
+the last exchange and resends the previous prompt, /usage shows the
+session token and cost summary, and /help lists the commands.
+Every
+other line is sent to the model.
+The session honours the session default
+model (Select-ShpModel) unless -Model is given.
 
 ## EXAMPLES
 

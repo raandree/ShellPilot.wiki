@@ -71,8 +71,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-### An object with Model, EstimatedInputTokens, EstimatedInputCostUSD and
-### EstimatedInputCredits.
+### An object with Model, EstimatedInputTokens, EstimatedInputCostUSD,
+### EstimatedInputCredits and Tier ('Default' or 'LongContext'; null when
+### the model has no price-table entry).
 ## NOTES
 
 ## RELATED LINKS

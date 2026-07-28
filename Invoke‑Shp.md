@@ -5,28 +5,28 @@ Sends a prompt to GitHub Copilot and returns the response with usage and cost.
 
 ### InlinePrompt (Default)
 ```
-Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-InstructionPath <String[]>]
- [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing] [-DisableFileAccess]
- [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
- [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>]
- [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
- [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
- [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
- [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
- [<CommonParameters>]
+Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendSystemPrompt <String>]
+ [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
+ [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxBudgetUSD <Double>] [-ReasoningEffort <String>]
+ [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>]
+ [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>]
+ [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
+ [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
 ```
-Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPromptPath <String[]>] [-InstructionPath <String[]>]
- [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing] [-DisableFileAccess]
- [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
- [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>]
- [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
- [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
- [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
- [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
- [<CommonParameters>]
+Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-SystemPromptPath <String[]>]
+ [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
+ [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxBudgetUSD <Double>] [-ReasoningEffort <String>]
+ [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>]
+ [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>]
+ [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
+ [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -217,10 +217,51 @@ must be self-contained.
 
 ## PARAMETERS
 
+### -AllowPrivateNetwork
+Let the fetch_url tool reach loopback, link-local and private (RFC 1918)
+addresses.
+Blocked by default, because any untrusted page or file the
+model has read could otherwise steer it into fetching cloud metadata
+(169.254.169.254), a loopback admin port, or an intranet host.
+Turn this
+on only when you are deliberately pointing the model at a trusted
+internal service.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -ApiBase
 Override the API base URL for this call (opt-in alternative backend).
 Falls back to the session context (Set-ShpContext) and then to the
 Copilot session endpoint.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AppendSystemPrompt
+Extra system instructions (literal text) added after -SystemPrompt or
+-SystemPromptPath.
+Unlike -SystemPrompt this belongs to no parameter
+set, so a file-driven system prompt can still be topped up with a line
+of inline guidance for a single call.
 
 ```yaml
 Type: String
@@ -549,6 +590,29 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxBudgetUSD
+Stop the tool-calling loop once this turn's estimated spend exceeds the
+given amount in USD.
+Checked after each round-trip, so the round-trip
+that crosses the cap is still billed - it is a ceiling on continuing,
+not a hard spend limit.
+Requires the model to have a price-table entry;
+with no entry no cost can be computed and the cap cannot apply.
+Omit it
+to run without a budget.
+
+```yaml
+Type: Double
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -899,6 +963,37 @@ Aliases:
 Required: False
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Confirm
+Prompts you for confirmation before running the cmdlet.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: cf
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -WhatIf
+Shows what would happen if the cmdlet runs.
+The cmdlet is not run.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: wi
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

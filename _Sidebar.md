@@ -19,6 +19,7 @@
 - [Invoke-Shp](Invoke‑Shp)
 - [Register-ShpTool](Register‑ShpTool)
 - [Request-ShpEmbedding](Request‑ShpEmbedding)
+- [Resolve-ShpError](Resolve‑ShpError)
 - [Select-ShpModel](Select‑ShpModel)
 - [Set-ShpContext](Set‑ShpContext)
 - [Start-ShpChat](Start‑ShpChat)
