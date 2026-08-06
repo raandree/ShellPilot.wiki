@@ -17,7 +17,9 @@ Only the input (prompt) side is estimated; the completion size is
 unknown until the model replies, so the real cost reported by Invoke-Shp
 will be higher.
 The price-table key is resolved case-insensitively; when
-the model has no entry the token count is still returned with null cost.
+the model has no entry the token count is still returned with null cost,
+Priced is false, and PriceTableKey names the key that was looked up and
+missed - so an unpriced model is never mistaken for a free one.
 
 ## EXAMPLES
 
@@ -72,8 +74,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### System.Management.Automation.PSCustomObject
 ### An object with Model, EstimatedInputTokens, EstimatedInputCostUSD,
-### EstimatedInputCredits and Tier ('Default' or 'LongContext'; null when
-### the model has no price-table entry).
+### EstimatedInputCredits, Tier ('Default' or 'LongContext'; null when
+### the model has no price-table entry), Priced and PriceTableKey.
 ## NOTES
 
 ## RELATED LINKS

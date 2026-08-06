@@ -1006,7 +1006,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-### The response with Content, Usage, CostUSD, Credits, ToolCalls, timing,
+### The response with Content, Usage, CostUSD, Credits, whether a rate was
+### found at all and under which key (Priced / PriceTableKey), ToolCalls,
+### timing,
 ### the customisation files that shaped the system prompt
 ### (InstructionsApplied), the skills offered and the subset the model
 ### actually loaded (SkillsAvailable / SkillsUsed), the instructions offered
