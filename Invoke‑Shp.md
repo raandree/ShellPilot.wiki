@@ -9,11 +9,12 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
  [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxBudgetUSD <Double>] [-ReasoningEffort <String>]
- [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>]
- [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
- [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
- [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
+ [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
+ [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
+ [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -22,11 +23,12 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-S
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
  [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxBudgetUSD <Double>] [-ReasoningEffort <String>]
- [-MaxOutputTokens <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>]
- [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
- [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
- [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
+ [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
+ [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
+ [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -161,6 +163,27 @@ single buffered reply.
 
 ### EXAMPLE 13
 ```
+Invoke-Shp -Prompt "Score this answer 0-1 and reply with only the number.`n$answer" -Temperature 0 -DisableBrowsing -DisableFileAccess -DisableTerminal -DisableUserPrompts
+```
+
+Grades an answer reproducibly.
+-Temperature 0 makes the judgement
+near-deterministic, so rerunning the same grading call yields the same
+verdict and the grader itself stops contributing variance to the
+measurement.
+
+### EXAMPLE 14
+```
+1..5 | ForEach-Object { (Invoke-Shp -Prompt 'Name one PowerShell cmdlet.' -Temperature 0.7 -Seed 1234).Content }
+```
+
+Measures the spread of a prompt at a realistic operating temperature.
+-Temperature controls how much variation the model is allowed and -Seed
+asks for best-effort repeatability of the sequence, so the observed
+spread reflects the prompt rather than an unpinned sampler.
+
+### EXAMPLE 15
+```
 Invoke-Shp -Prompt 'Which files in this folder are larger than 1 MB? Use the terminal.'
 ```
 
@@ -171,7 +194,7 @@ returned object's CommandsRun lists what it executed.
 Pass
 -DisableTerminal to forbid shell access.
 
-### EXAMPLE 14
+### EXAMPLE 16
 ```
 Invoke-Shp -Prompt 'Write a function following our standards.' -InstructionRoot ~/.copilot/instructions
 ```
@@ -181,7 +204,7 @@ description and lets it call load_instruction to pull the relevant ones
 itself (progressive disclosure), instead of forcing every file into the
 prompt with -InstructionPath.
 
-### EXAMPLE 15
+### EXAMPLE 17
 ```
 Invoke-Shp -Prompt 'Rename my photos sensibly.'
 Get-ShpUsage -Summary
@@ -192,7 +215,7 @@ console (answer it and it continues).
 Afterwards Get-ShpUsage -Summary
 reports the tokens, cost and credits the session has spent.
 
-### EXAMPLE 16
+### EXAMPLE 18
 ```
 Invoke-Shp -Prompt 'What is 43 + 43?'
 Invoke-Shp -Prompt 'What was the result of the last prompt?'
@@ -203,7 +226,7 @@ first because Invoke-Shp records every call into the running session
 chat and seeds the next call from it.
 To start over, run Clear-ShpChat.
 
-### EXAMPLE 17
+### EXAMPLE 19
 ```
 $r1 = Invoke-Shp -Prompt 'Pick a number between 1 and 10.'
 $r2 = Invoke-Shp -Prompt 'Now double it.' -History $r1.History
@@ -799,6 +822,27 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Seed
+Best-effort determinism hint: repeated requests with the same seed,
+prompt and sampling settings aim to return the same reply.
+It is a hint,
+not a guarantee, so pair it with -Temperature 0 rather than relying on
+the seed alone.
+Sent as the seed field on /chat/completions and on
+/responses, and omitted from the request when you do not pass it.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -ShowThinking
 Stream the model's working to the host with Write-Host as the call
 progresses: a per-iteration banner, each tool call with its arguments,
@@ -898,6 +942,47 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Temperature
+Sampling temperature between 0 and 2.
+Lower values make the reply more
+deterministic, higher values more varied.
+Use 0 when a call must be
+reproducible - grading, judging, or classification in an evaluation
+harness - so a rerun yields the same verdict and the grader itself stops
+contributing variance; leave it unset for ordinary prose.
+Sent as the
+temperature field on /chat/completions and on /responses, and omitted
+from the request entirely when you do not pass it, so the model's own
+default applies.
+A value outside 0..2 is rejected before the request is
+sent rather than clamped.
+
+Not every model accepts it: the field is honoured across the
+/chat/completions models, but some reasoning models reject it on
+/responses ("Unsupported parameter: 'temperature' is not supported with
+this model").
+ShellPilot never drops the field to make such a call
+succeed - the request fails instead - because a silently dropped
+-Temperature 0 would promise a determinism you did not get.
+The failure
+quotes the service's own explanation, so the rejected field is named in
+the error.
+The models API advertises no capability flag for
+sampling, so support is validated by the service per model, exactly
+like -ReasoningEffort.
+
+```yaml
+Type: Double
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -TimeoutSec
 Per-request HTTP timeout in seconds.
 Falls back to the session context
@@ -926,6 +1011,31 @@ Aliases:
 Required: False
 Position: Named
 Default value: $script:DefaultTokenPath
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TopP
+Nucleus-sampling cutoff between 0 and 1: the model considers only the
+tokens making up the top TopP of the probability mass.
+An alternative
+to -Temperature; the providers recommend tuning one or the other, not
+both.
+Sent as the top_p field on /chat/completions and on /responses,
+and omitted from the request when you do not pass it.
+A value outside
+0..1 is rejected before the request is sent rather than clamped, and -
+like -Temperature - a model that rejects the field fails the call
+instead of having the field dropped.
+
+```yaml
+Type: Double
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -1017,7 +1127,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### shell commands it ran (CommandsRun), the questions it asked on the
 ### console (QuestionsAsked), the per-turn todo checklist it maintained
 ### unless -DisableTodoList is set (TodoList), any reasoning the model exposed
-### (Reasoning), the running conversation history (History), and the raw API
+### (Reasoning), the sampling settings actually sent (Temperature / TopP /
+### Seed, each null when the parameter was omitted and the model default
+### applied), the running conversation history (History), and the raw API
 ### payload.
 ### Usage.ContextTokens is the peak single-request prompt size - how full
 ### the model's context window got this turn - as opposed to
