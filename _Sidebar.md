@@ -17,6 +17,7 @@
 - [Get-ShpUsage](Get‑ShpUsage)
 - [Initialize-Shp](Initialize‑Shp)
 - [Invoke-Shp](Invoke‑Shp)
+- [Invoke-ShpBatch](Invoke‑ShpBatch)
 - [Register-ShpTool](Register‑ShpTool)
 - [Request-ShpEmbedding](Request‑ShpEmbedding)
 - [Resolve-ShpError](Resolve‑ShpError)

@@ -5,8 +5,9 @@ Sets session-wide connection options for the ShellPilot cmdlets.
 
 ```
 Set-ShpContext [[-TimeoutSec] <Int32>] [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>]
- [[-NetworkOutageToleranceSec] <Int32>] [[-ApiBase] <String>] [[-ApiKey] <String>] [-PassThru]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+ [[-NetworkOutageToleranceSec] <Int32>] [[-MaxContextWindowTokens] <Int32>] [[-ApiBase] <String>]
+ [[-ApiKey] <String>] [-PassThru] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -61,7 +62,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 5
+Position: 6
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -78,8 +79,30 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 6
+Position: 7
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxContextWindowTokens
+Estimated-token budget for the accumulated conversation of a single
+turn, above which Invoke-Shp elides the oldest tool results before the
+next request.
+Built-in default: 900000, which is a fallback rather than
+any model's real window - set this to the model's own
+MaxContextWindowTokens (see Get-ShpModel) to make the guard fire when it
+should.
+0 disables the guard.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 5
+Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

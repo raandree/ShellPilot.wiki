@@ -1,0 +1,727 @@
+## SYNOPSIS
+Sends many independent prompts to GitHub Copilot concurrently and returns one result per input.
+
+## SYNTAX
+
+### InlinePrompt (Default)
+```
+Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-SystemPrompt <String>]
+ [-AppendSystemPrompt <String>] [-InstructionPath <String[]>] [-InstructionRoot <String[]>]
+ [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
+ [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
+ [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
+ [-MaxBatchBudgetUSD <Double>] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
+```
+
+### PromptFromFile
+```
+Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-SystemPromptPath <String[]>]
+ [-AppendSystemPrompt <String>] [-InstructionPath <String[]>] [-InstructionRoot <String[]>]
+ [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
+ [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
+ [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
+ [-MaxBatchBudgetUSD <Double>] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
+```
+
+## DESCRIPTION
+Runs a collection of prompts through Invoke-Shp in a bounded pool of
+parallel runspaces and returns a ShellPilot.BatchResult for every input,
+carrying the answer, the item's usage and cost, and - when the call
+failed - the error.
+Built for unattended, repeated work such as an
+evaluation sweep, where the calls are independent and the sequential
+latency is pure waste.
+
+EVERY ITEM IS STATELESS, and that is the contract.
+A batch never reads
+and never writes the running session conversation (Get-ShpChat): each
+prompt is dispatched with an empty history, so nothing accumulates
+between items.
+This is deliberate.
+Invoke-Shp continues the session
+conversation by default, so a serial loop over prompts in one process
+grows the request until the model refuses it with HTTP 400
+model_max_prompt_tokens_exceeded - in a measured 54-call run, calls 1-18
+succeeded and calls 19-54 all failed for exactly that reason.
+Use
+Invoke-Shp for a conversation; use Invoke-ShpBatch for independent calls.
+
+FAILURES ARE ISOLATED AND REPORTED AS DATA.
+One failed call never aborts
+the batch and never writes to the error stream, because an error written
+from a worker obeys the caller's $ErrorActionPreference - under 'Stop' it
+would destroy every result in the batch, which is precisely what this
+cmdlet exists to prevent.
+Check Success, Error and ErrorRecord on each
+result; a single summary warning at the end names how many items did not
+complete.
+
+RESULTS ARRIVE IN COMPLETION ORDER, not input order, so position carries
+no meaning.
+Every result carries Index (the input's 0-based position) and
+Id (your own identifier, or the index), plus the original input on
+InputObject.
+
+Three things are forced for every item and cannot be turned on.
+Streaming
+is off, because N concurrent workers would interleave N token streams
+into unreadable host output - note some models cap non-streamed output
+below their streamed maximum, so a reply that needs the higher ceiling
+has to go through Invoke-Shp directly.
+The ask_user tool is off, because
+a worker runspace has no console to ask on and a batch is unattended by
+definition.
+Progress events are off, because they would arrive
+interleaved and out of order.
+
+Per-item usage is merged into the session usage log, so Get-ShpUsage
+reports a batch the same way it reports individual calls.
+
+## EXAMPLES
+
+### EXAMPLE 1
+```
+Invoke-ShpBatch -Prompt 'What is PowerShell?', 'What is DSC?', 'What is Pester?'
+```
+
+Runs three independent prompts with at most four in flight and returns
+three results.
+
+### EXAMPLE 2
+```
+Get-Content .\queries.txt | Invoke-ShpBatch -Model claude-haiku-4.5 -ThrottleLimit 8 |
+    Sort-Object Index | Select-Object Index, Success, CostUSD, Content
+```
+
+Pipes a file of prompts in, raises the concurrency, and restores input
+order afterwards - results arrive in completion order, so sort on Index
+when order matters.
+
+### EXAMPLE 3
+```
+$queries = 1..20 | ForEach-Object { [pscustomobject]@{ Id = "q$_"; Prompt = "Question $_" } }
+$queries | Invoke-ShpBatch -Temperature 0 -Seed 42 -DisableBrowsing -DisableFileAccess -DisableTerminal
+```
+
+Runs a reproducible, fully isolated grading sweep.
+Each result carries the
+caller's own Id, so a verdict can be matched to its query even though the
+answers arrive out of order.
+
+### EXAMPLE 4
+```
+$r = Invoke-ShpBatch -Prompt $prompts -MaxBatchBudgetUSD 5.00
+$r | Where-Object { -not $_.Success } | Select-Object Id, Skipped, Error
+```
+
+Caps the whole run at five dollars and then inspects what did not
+complete.
+Nothing was written to the error stream, so the results are the
+only report.
+
+### EXAMPLE 5
+```
+$r = Invoke-ShpBatch -Prompt $prompts -JsonSchema $schema
+$r | Where-Object Success | ForEach-Object { $_.ContentObject.verdict }
+```
+
+Requests a schema-constrained reply per item and reads the parsed object
+off each result.
+
+## PARAMETERS
+
+### -AllowPrivateNetwork
+Let fetch_url reach loopback, link-local and private addresses.
+Blocked
+by default.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ApiBase
+Override the API base URL for every item (opt-in alternative backend).
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AppendSystemPrompt
+Extra system instructions added after -SystemPrompt or -SystemPromptPath,
+in either parameter set.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableBrowsing
+Turn off the fetch_url tool for every item.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableFileAccess
+Turn off the read_file, list_directory, write_file and create_directory
+tools for every item.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableTerminal
+Turn off the run_command tool for every item.
+Note that a batch runs
+commands concurrently, so leaving this on lets several unsandboxed shells
+run at once.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableTodoList
+Do not offer the built-in manage_todo_list tool.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableUserTools
+Do not offer the tools registered with Register-ShpTool.
+By default they
+are re-registered inside each worker runspace; a tool backed by a
+function that exists only in your session cannot be, and is reported once
+as a warning.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -InstructionPath
+One or more Markdown instruction, agent or skill files whose bodies are
+appended to the system prompt of every item.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -InstructionRoot
+One or more root folders scanned for *.instructions.md files, offered to
+the model by name and description with a load_instruction tool
+(progressive disclosure).
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -JsonSchema
+A JSON Schema (as a JSON string) that every reply must conform to.
+Implies a structured reply and takes precedence over -ResponseFormat.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxBatchBudgetUSD
+Ceiling in USD for the batch as a whole.
+Before each item is sent, the
+cost recorded so far is compared with this cap; once it is reached, the
+remaining items are returned with Skipped and BudgetExceeded set instead
+of being sent.
+It is a gate on dispatch, not a kill switch: calls already
+in flight are never cancelled - abandoning a billable request whose cost
+you would then never learn is worse than letting it finish - so up to
+ThrottleLimit-1 further calls can still be billed after the cap trips.
+Omit it to run without a batch cap.
+
+```yaml
+Type: Double
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxBudgetUSD
+Per-item ceiling in USD: stops one item's tool-calling loop once that
+item's estimated spend exceeds the amount.
+Independent of
+-MaxBatchBudgetUSD.
+
+```yaml
+Type: Double
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxContextWindowTokens
+Estimated-token budget for the accumulated tool results of each item.
+Set it to the model's own MaxContextWindowTokens from Get-ShpModel to
+make the guard fire when it should.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxOutputTokens
+Maximum number of tokens the model may generate per item.
+Falls back to
+the session default set by Select-ShpModel.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxRetryCount
+Maximum retries on a transient (429/5xx) HTTP failure, per request.
+Backoff is jittered, so concurrent workers refused by the same 429 do not
+synchronise into a second burst.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxToolIterations
+Maximum number of tool-calling iterations per item before that item is
+abandoned.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Model
+Model id to use for every item.
+If omitted, the session default set by
+Select-ShpModel is used.
+Resolved once, in the caller's session, so the
+whole batch runs on one model.
+To compare model tiers, run one batch per
+tier.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NetworkOutageToleranceSec
+Wall-clock budget, in seconds, for riding out a connection-level network
+outage on any one request.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Prompt
+The prompts to send.
+Accepts plain strings, or objects with a Prompt
+property and an optional Id property that is carried through to the
+result.
+Takes pipeline input, so a list of queries can be piped straight
+in.
+An entry that is empty, or an object with no Prompt property, is
+returned as a failed result rather than aborting the batch - one bad row
+in a large input must not discard the good answers.
+
+```yaml
+Type: Object[]
+Parameter Sets: (All)
+Aliases: InputObject
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -ReasoningEffort
+Reasoning (thinking) effort applied to every item.
+Falls back to the
+session default set by Select-ShpModel.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ResponseFormat
+Ask the model for a structured reply.
+'json_object' requests a single
+JSON object, parsed onto each result's ContentObject member.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Seed
+Best-effort determinism hint applied to every item.
+Pair it with
+-Temperature 0 rather than relying on the seed alone.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkillPath
+One or more parent folders scanned for Agent Skills, offered to the model
+by name and description with a load_skill tool (progressive disclosure).
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SystemPrompt
+Custom system instructions (literal text) applied to every item.
+Belongs
+to the 'InlinePrompt' parameter set and is mutually exclusive with
+-SystemPromptPath.
+
+```yaml
+Type: String
+Parameter Sets: InlinePrompt
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SystemPromptPath
+One or more paths to Markdown files whose bodies become the system
+instructions for every item (leading YAML front-matter stripped).
+Belongs to the 'PromptFromFile' parameter set and is mutually exclusive
+with -SystemPrompt.
+
+```yaml
+Type: String[]
+Parameter Sets: PromptFromFile
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Temperature
+Sampling temperature between 0 and 2, applied to every item.
+Use 0 for a
+grading or classification sweep so the grader stops contributing variance
+to the measurement.
+
+```yaml
+Type: Double
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ThrottleLimit
+Maximum number of calls in flight at once.
+Defaults to 4, deliberately
+conservative: rate limits are real and a first run should not earn a 429.
+Raise it once you know the backend tolerates it; set it to 1 to run the
+batch serially while keeping the per-item isolation.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 4
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TimeoutSec
+Per-request HTTP timeout in seconds for every item.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TokenPath
+Path to the cached OAuth token file, read by every worker.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TopP
+Nucleus-sampling cutoff between 0 and 1, applied to every item.
+An
+alternative to -Temperature; tune one or the other, not both.
+
+```yaml
+Type: Double
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Confirm
+Prompts you for confirmation before running the cmdlet.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: cf
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -WhatIf
+Shows what would happen if the cmdlet runs.
+The cmdlet is not run.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: wi
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+## INPUTS
+
+## OUTPUTS
+
+### System.Management.Automation.PSObject
+## NOTES
+
+## RELATED LINKS
+
+[Invoke-Shp]()
+
+[Get-ShpUsage]()
+
+[Clear-ShpChat]()
+
+
+
+
+

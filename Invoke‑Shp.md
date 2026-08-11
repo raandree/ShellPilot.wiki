@@ -8,12 +8,12 @@ Sends a prompt to GitHub Copilot and returns the response with usage and cost.
 Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendSystemPrompt <String>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
- [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxBudgetUSD <Double>] [-ReasoningEffort <String>]
- [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
- [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
- [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
- [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
- [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
+ [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
+ [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
+ [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>]
+ [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
+ [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -22,12 +22,12 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
 Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-SystemPromptPath <String[]>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
- [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxBudgetUSD <Double>] [-ReasoningEffort <String>]
- [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
- [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableUserTools] [-DisableTodoList]
- [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>]
- [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
- [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
+ [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
+ [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
+ [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>]
+ [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
+ [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -640,6 +640,35 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -MaxContextWindowTokens
+Estimated-token budget for the accumulated conversation of this turn.
+Before each chat request, the oldest tool results are elided until the
+estimate fits, so a few large read_file, fetch_url or run_command results
+cannot overflow the model's context window.
+Precedence is the usual one:
+this parameter, then Set-ShpContext -MaxContextWindowTokens, then the
+built-in 900000.
+That default is a fallback, not any model's real window
+(claude-haiku-4.5 is 136000), so set it to the model's own
+MaxContextWindowTokens from Get-ShpModel to make the guard fire when it
+should.
+0 disables the guard.
+Note this bounds TOOL RESULTS only - the
+session conversation itself is never elided, so a long-running loop of
+calls still needs Clear-ShpChat or -History.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -MaxOutputTokens
 Maximum number of tokens the model may generate in its reply (the output
 side; the context window itself is a fixed model capability - see
@@ -665,9 +694,10 @@ Accept wildcard characters: False
 ```
 
 ### -MaxRetryCount
-Maximum retries on a transient (429/5xx) HTTP failure.
-Falls back to the
-session context and then the built-in default.
+Maximum retries on a transient (429/5xx) HTTP failure, for buffered and
+streamed requests.
+Falls back to the session context and then the
+built-in default.
 
 ```yaml
 Type: Int32
@@ -731,8 +761,10 @@ outage - a dropped connection that returns no HTTP response.
 The call is
 retried until this many seconds have elapsed since the first connection
 failure, then the error is rethrown.
-Falls back to the session context
-and then the built-in default (30).
+Applies to buffered and streamed
+requests.
+Falls back to the session context and then the built-in
+default (30).
 0 disables outage tolerance.
 
 ```yaml
