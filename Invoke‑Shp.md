@@ -12,9 +12,9 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
  [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
  [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
  [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>]
- [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
- [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
+ [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
+ [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -26,9 +26,9 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-S
  [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
  [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
  [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>]
- [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
- [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
+ [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
+ [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -645,17 +645,53 @@ Estimated-token budget for the accumulated conversation of this turn.
 Before each chat request, the oldest tool results are elided until the
 estimate fits, so a few large read_file, fetch_url or run_command results
 cannot overflow the model's context window.
-Precedence is the usual one:
-this parameter, then Set-ShpContext -MaxContextWindowTokens, then the
-built-in 900000.
-That default is a fallback, not any model's real window
-(claude-haiku-4.5 is 136000), so set it to the model's own
-MaxContextWindowTokens from Get-ShpModel to make the guard fire when it
-should.
+
+The budget resolves in four steps, first match wins:
+
+1.
+This parameter.
+2.
+Set-ShpContext -MaxContextWindowTokens.
+3.
+The model's own advertised limits, if Get-ShpModel has been called at
+   least once this session.
+4.
+The built-in 900000.
+
+Step 3 is not simply the advertised window.
+That figure covers prompt
+plus completion - claude-haiku-4.5 advertises 200000 with a 64000 output
+cap and refuses a prompt at 136000, which is 200000 - 64000 exactly - so
+the output allowance is reserved first and a 10% margin is taken from
+what remains.
+The margin is there because the estimate counts message
+text only: the tool schemas and the JSON envelope are billed as prompt
+tokens too, so a guard set to the reported figure fires late.
+No pair on
+offer resolves above 900000, so step 3 can only tighten the guard.
+
+Step 3 needs no request of its own: Get-ShpModel records every limit it
+reports, and this cmdlet only reads that cache, so no call is ever made
+slower to learn a window.
+Until something fills it, the guard runs on
+the fallback, which is no model's real window (claude-haiku-4.5 is
+200000, gpt-4o is 128000) and is therefore too permissive for most
+models.
+Run Get-ShpModel once, or set this parameter, to fix that.
+Step 3 is skipped for an alternative backend (-ApiBase), where a Copilot
+window would be a wrong answer rather than a missing one.
+
+The resolved figure and which step produced it are reported on the
+result as ContextBudget and ContextBudgetSource.
+
 0 disables the guard.
-Note this bounds TOOL RESULTS only - the
-session conversation itself is never elided, so a long-running loop of
-calls still needs Clear-ShpChat or -History.
+Note this bounds TOOL RESULTS only - the session
+conversation itself is never elided, because a user turn is something
+the user said rather than scaffolding the model produced for itself.
+A
+long-running loop of calls therefore still needs Compress-ShpChat (which
+drops the oldest exchanges and keeps the rest), Clear-ShpChat, or
+-History.
 
 ```yaml
 Type: Int32
@@ -767,6 +803,11 @@ Falls back to the session context and then the built-in
 default (30).
 0 disables outage tolerance.
 
+All four connection options resolve identically - explicit parameter,
+then Set-ShpContext, then the built-in default - and apply to every
+request this call makes, including the session-token exchange that
+precedes it.
+
 ```yaml
 Type: Int32
 Parameter Sets: (All)
@@ -850,6 +891,26 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RetryDelaySec
+Base delay in seconds for the exponential backoff between retries
+(attempt n waits RetryDelaySec * 2^(n-1) seconds, with equal jitter
+under Invoke-ShpBatch).
+Falls back to the session context and then the
+built-in default.
+0 disables waiting.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -1018,7 +1079,9 @@ Accept wildcard characters: False
 ### -TimeoutSec
 Per-request HTTP timeout in seconds.
 Falls back to the session context
-and then the built-in default.
+and then to the built-in default of 0, meaning no explicit timeout - the
+shared HttpClient is deliberately built with an infinite timeout so a
+long streamed turn is not cut off mid-response.
 
 ```yaml
 Type: Int32
@@ -1149,7 +1212,10 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### System.Management.Automation.PSCustomObject
 ### The response with Content, Usage, CostUSD, Credits, whether a rate was
-### found at all and under which key (Priced / PriceTableKey), ToolCalls,
+### found at all and under which key (Priced / PriceTableKey), the
+### context-window budget the guard actually used and which of the four
+### resolution steps produced it (ContextBudget / ContextBudgetSource),
+### ToolCalls,
 ### timing,
 ### the customisation files that shaped the system prompt
 ### (InstructionsApplied), the skills offered and the subset the model

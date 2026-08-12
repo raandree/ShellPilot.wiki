@@ -5,7 +5,8 @@ Generates embedding vectors for one or more pieces of text.
 
 ```
 Request-ShpEmbedding [-Text] <String[]> [[-Model] <String>] [[-TokenPath] <String>] [[-EditorVersion] <String>]
- [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>]
+ [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>] [[-TimeoutSec] <Int32>]
+ [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>] [[-NetworkOutageToleranceSec] <Int32>]
  [<CommonParameters>]
 ```
 
@@ -68,6 +69,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -MaxRetryCount
+Maximum retries on a transient (429/5xx) HTTP failure.
+Falls back to the
+session context and then the built-in default.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 9
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Model
 The embedding model id to use.
 Defaults to text-embedding-3-small.
@@ -80,6 +98,24 @@ Aliases:
 Required: False
 Position: 2
 Default value: Text-embedding-3-small
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NetworkOutageToleranceSec
+Wall-clock budget, in seconds, for riding out a connection-level network
+outage.
+Falls back to the session context and then the built-in default.
+0 disables outage tolerance.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 11
+Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -99,6 +135,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -RetryDelaySec
+Base delay in seconds for the exponential backoff between retries.
+Falls
+back to the session context and then the built-in default.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 10
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Text
 One or more strings to embed.
 Mandatory.
@@ -113,6 +166,24 @@ Required: True
 Position: 1
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -TimeoutSec
+Per-request HTTP timeout in seconds.
+Falls back to the session context
+(Set-ShpContext) and then to the built-in default of 0, meaning no
+explicit timeout.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 8
+Default value: 0
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

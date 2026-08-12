@@ -24,6 +24,17 @@ session and is never written to disk.
 Read it with Get-ShpContext and
 reset it with Clear-ShpContext.
 
+Every HTTP request the module makes honours these options, including the
+OAuth-to-session token exchange, /models and embeddings.
+There is no
+exemption for the auth handshake: a setting that applies to the chat turn
+but not to the request that precedes it is one the caller cannot see
+failing.
+The exchange is cached for the life of a session token, so
+MaxRetryCount 0 costs at most one un-retried attempt per session, and
+outage tolerance is a separate option - so disabling 429/5xx retry still
+leaves a dropped connection during auth to be ridden out.
+
 The ApiBase and ApiKey options enable an opt-in alternative,
 OpenAI-compatible backend (for example a self-hosted server).
 They are
@@ -89,11 +100,16 @@ Accept wildcard characters: False
 Estimated-token budget for the accumulated conversation of a single
 turn, above which Invoke-Shp elides the oldest tool results before the
 next request.
-Built-in default: 900000, which is a fallback rather than
-any model's real window - set this to the model's own
-MaxContextWindowTokens (see Get-ShpModel) to make the guard fire when it
-should.
-0 disables the guard.
+This is step 2 of four: an explicit
+Invoke-Shp -MaxContextWindowTokens wins over it, and it wins over both
+the model's own advertised limits (step 3, available once Get-ShpModel
+has run this session) and the built-in 900000 (step 4).
+Setting it here
+therefore pins the budget for every model, which is what you want for a
+fixed-model workload and not what you want for a mixed one - leave it
+unset and call Get-ShpModel once to let each turn size itself.
+0
+disables the guard.
 
 ```yaml
 Type: Int32
@@ -180,7 +196,9 @@ Accept wildcard characters: False
 ### -TimeoutSec
 Per-request HTTP timeout in seconds applied to API calls when a call does
 not specify its own.
-Built-in default: 100.
+Built-in default: 0, meaning no explicit timeout -
+the shared HttpClient is built with an infinite timeout so a long
+streamed turn is not cut off mid-response.
 
 ```yaml
 Type: Int32

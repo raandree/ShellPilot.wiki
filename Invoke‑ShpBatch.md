@@ -12,8 +12,8 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
  [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
  [-MaxBatchBudgetUSD <Double>] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+ [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -25,8 +25,8 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
  [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
  [-MaxBatchBudgetUSD <Double>] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+ [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -360,8 +360,13 @@ Accept wildcard characters: False
 
 ### -MaxContextWindowTokens
 Estimated-token budget for the accumulated tool results of each item.
-Set it to the model's own MaxContextWindowTokens from Get-ShpModel to
-make the guard fire when it should.
+Left unset it resolves per item exactly as it does for Invoke-Shp:
+session context, then the model's own advertised limits, then the
+built-in fallback.
+The caller's cached model limits travel to every
+worker, so calling Get-ShpModel once before the batch is enough - a
+worker never fetches them itself.
+0 disables the guard.
 
 ```yaml
 Type: Int32
@@ -515,6 +520,23 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RetryDelaySec
+Base delay in seconds for the exponential backoff between retries, per
+request.
+0 disables waiting.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

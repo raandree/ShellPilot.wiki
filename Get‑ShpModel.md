@@ -5,7 +5,8 @@ Lists Copilot models available at one or more API endpoints.
 
 ```
 Get-ShpModel [[-Endpoint] <String>] [[-TokenPath] <String>] [[-EditorVersion] <String>]
- [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>]
+ [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>] [[-TimeoutSec] <Int32>]
+ [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>] [[-NetworkOutageToleranceSec] <Int32>]
  [<CommonParameters>]
 ```
 
@@ -15,6 +16,16 @@ selected base URL and emits one object per model (Endpoint, Id,
 ServiceType, and the Raw model record).
 Endpoints that fail to respond
 produce a warning rather than terminating the call.
+
+Each model's advertised context window and output cap are also recorded
+in a module-scoped cache as a side effect.
+That cache is what lets the
+context-window guard in Invoke-Shp size itself from the model in use
+without issuing a request of its own, so calling this cmdlet once per
+session makes every later turn's guard fire at the right point instead
+of at the built-in fallback.
+The cache is discarded by Initialize-Shp on
+re-auth and is never persisted to disk.
 
 ## EXAMPLES
 
@@ -81,6 +92,41 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -MaxRetryCount
+Maximum retries on a transient (429/5xx) HTTP failure.
+Falls back to the
+session context and then the built-in default.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 8
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NetworkOutageToleranceSec
+Wall-clock budget, in seconds, for riding out a connection-level network
+outage.
+Falls back to the session context and then the built-in default.
+0 disables outage tolerance.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 10
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PluginVersion
 Editor-Plugin-Version header value sent with the request.
 
@@ -92,6 +138,41 @@ Aliases:
 Required: False
 Position: 4
 Default value: $script:DefaultPluginVersion
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RetryDelaySec
+Base delay in seconds for the exponential backoff between retries.
+Falls
+back to the session context and then the built-in default.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 9
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TimeoutSec
+Per-request HTTP timeout in seconds.
+Falls back to the session context
+(Set-ShpContext) and then to the built-in default of 0, meaning no
+explicit timeout.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 7
+Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

@@ -1,0 +1,173 @@
+## SYNOPSIS
+Scopes what the file and shell tools may reach, for the current session.
+
+## SYNTAX
+
+### Rule (Default)
+```
+Set-ShpToolPolicy [-Rule] <String[]> [-WhatIf] [-Confirm]
+ [<CommonParameters>]
+```
+
+### Path
+```
+Set-ShpToolPolicy -Path <String> [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## DESCRIPTION
+Defines an allow/deny rule set for the unsandboxed tools, so an
+unattended run can be given the access it actually needs instead of the
+caller's entire filesystem and shell.
+
+Until this is called there is no policy and every tool call is permitted,
+exactly as before.
+Once it is called the model is denied by default: an
+operation is allowed only when a rule covers it.
+That migration is
+deliberate - deny-by-default is the correct posture, and making it
+conditional on a policy existing keeps every current caller working.
+
+Rules are written as Kind(argument), after the GitHub Copilot CLI:
+
+    Read(<path>)    read_file and list_directory
+    Write(<path>)   write_file and create_directory
+    Shell(<command prefix>)  run_command
+
+A leading !
+makes a rule a deny, and any matching deny beats every
+matching allow - so 'Read(./**)' with '!Read(./.git/**)' reads the tree
+except its history.
+
+Paths accept * for one segment and ** for any depth, and are matched on
+the absolute, link-resolved path rather than the string the model
+supplied, so neither a `..` segment nor a directory link escapes an
+allowed root.
+A path with no wildcard matches that one item only.
+
+Shell rules match whole leading tokens, so 'Shell(git status)' allows
+'git status --short' but not 'git push', and never matches 'gitleaks'.
+A command containing a shell metacharacter is refused whatever the rules
+say, because 'git status; curl ...' would otherwise pass a rule that
+only ever meant 'git status'.
+A Shell rule constrains WHICH program
+runs, not what it does: it is a coarse control, not a sandbox.
+
+The policy is session state, not a per-call parameter, on purpose.
+A
+reach that changed between iterations of one unattended loop would make
+the weakest call in the loop define the blast radius, and there would be
+no single place to audit.
+Invoke-ShpBatch replays it into every worker.
+
+Parsing fails closed.
+A rule that cannot be understood throws and the
+previous policy is left in place, so a typo can never widen what the
+model may reach.
+
+## EXAMPLES
+
+### EXAMPLE 1
+```
+Set-ShpToolPolicy -Rule @('Read(./**)', '!Read(./.git/**)', 'Write(./out/**)', 'Shell(git status)')
+```
+
+Lets the model read the tree except its git history, write only under
+out/, and run only 'git status'.
+
+### EXAMPLE 2
+```
+Set-ShpToolPolicy -Path ./triage-policy.txt
+```
+
+Loads the same rules from a file you have chosen to trust.
+
+## PARAMETERS
+
+### -Path
+A file to read the rules from, one per line; blank lines and lines
+starting with # are ignored.
+The file is read only because you named it
+here - no policy file is ever discovered automatically, because a file
+picked up from the working directory would let whoever can write there
+widen the model's reach.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Rule
+The rules to apply, replacing any current policy.
+
+```yaml
+Type: String[]
+Parameter Sets: Rule
+Aliases:
+
+Required: True
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Confirm
+Prompts you for confirmation before running the cmdlet.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: cf
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -WhatIf
+Shows what would happen if the cmdlet runs.
+The cmdlet is not run.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: wi
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+## INPUTS
+
+## OUTPUTS
+
+### None.
+## NOTES
+
+## RELATED LINKS
+
+[Get-ShpToolPolicy]()
+
+[Clear-ShpToolPolicy]()
+
+[Invoke-Shp]()
+
+
+
+
+

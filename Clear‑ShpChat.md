@@ -22,6 +22,8 @@ or whenever a long conversation has drifted off topic.
 To bypass the
 running conversation for a single call without resetting it, pass an
 explicit -History to Invoke-Shp instead (it is stateless).
+To keep the
+conversation but make it small enough to continue, use Compress-ShpChat.
 
 ## EXAMPLES
 
@@ -79,6 +81,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## RELATED LINKS
 
 [Get-ShpChat]()
+
+[Compress-ShpChat]()
 
 [Invoke-Shp]()
 
