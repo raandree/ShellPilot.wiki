@@ -11,10 +11,11 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
  [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
  [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
  [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
- [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>]
- [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
- [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>]
+ [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -25,10 +26,11 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-S
  [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
  [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
  [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
- [-DisableUserTools] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState] [-ApiBase <String>]
- [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
- [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>]
+ [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -321,6 +323,26 @@ By default the read_file, list_directory,
 write_file and create_directory tools are exposed to the model so it can
 read, list, create and write files and folders (with the caller's own
 privileges, no path sandboxing); this switch disables all of them.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableMcp
+Do not offer the tools of MCP servers attached with
+Register-ShpMcpServer for this call.
+MCP tools appear only after a
+server is attached, so the default posture is already "no MCP"; this
+switch suppresses attached servers for one call, the same way
+-DisableUserTools does for registered commands.
 
 ```yaml
 Type: SwitchParameter

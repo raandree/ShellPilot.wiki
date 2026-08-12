@@ -1,0 +1,362 @@
+## SYNOPSIS
+Attaches an MCP (Model Context Protocol) server so its tools are
+offered to the model.
+
+## SYNTAX
+
+### Command (Default)
+```
+Register-ShpMcpServer [-Name] <String> -Command <String> [-Argument <String[]>] [-WorkingDirectory <String>]
+ [-Environment <Hashtable>] [-ToolName <String[]>] [-MaxTool <Int32>] [-ConnectTimeoutSec <Int32>]
+ [-RequestTimeoutSec <Int32>] [-Force] [-PassThru] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
+```
+
+### Path
+```
+Register-ShpMcpServer [[-Name] <String>] -Path <String> [-ToolName <String[]>] [-MaxTool <Int32>]
+ [-ConnectTimeoutSec <Int32>] [-RequestTimeoutSec <Int32>] [-Force] [-PassThru]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## DESCRIPTION
+Starts a stdio MCP server, negotiates the protocol with it, captures
+its tool list, and adds those tools to the ones Invoke-Shp offers the
+model alongside its built-ins and any user-defined tools.
+
+Attaching is always an explicit act.
+Nothing scans the working
+directory, .vscode or a user profile for a configuration file, because
+a configuration file is a command line and a command line is arbitrary
+code.
+-Path reads a file you name and nothing else.
+
+The server is started here rather than lazily inside a Turn, so a
+failure to start is a failure of this command, with the server's own
+standard-error output in the message, instead of a quietly degraded
+Turn.
+The process then stays attached across Invoke-Shp calls until you
+unregister it or the session ends.
+
+The tool list is captured ONCE and offered unchanged for the life of
+the attachment.
+This client opens no subscription stream, so it
+receives no notifications/tools/list_changed and a server cannot add or
+alter tools after you approved them.
+Refreshing is an explicit
+-Force re-registration.
+
+Both protocol eras are supported.
+Revision 2026-07-28 removed the
+initialize handshake in favour of per-request metadata, while nearly
+every server in the field still expects the handshake, so the client
+probes with server/discover and falls back.
+
+SECURITY.
+An MCP server is a third-party process running with your
+privileges, and there is no sandbox.
+Its tool names and descriptions
+are untrusted input that the model reads on every round-trip, and its
+results are untrusted content.
+Set-ShpToolPolicy CANNOT gate an MCP
+call: its rules match resolved filesystem paths and leading command
+tokens, and a tool call has neither - so a policy that scopes read_file
+to one directory does nothing about an attached filesystem server.
+Use
+-ToolName to attach only the tools you actually need.
+
+## EXAMPLES
+
+### EXAMPLE 1
+```
+Register-ShpMcpServer -Name files -Command npx -Argument '-y','@modelcontextprotocol/server-filesystem','C:\work'
+```
+
+Attaches a filesystem server; its tools appear as mcp_files_*.
+
+### EXAMPLE 2
+```
+Register-ShpMcpServer -Name gh -Command npx -Argument '-y','@some/mcp-github' -Environment @{ GITHUB_TOKEN = $token } -ToolName 'search_issues','get_issue'
+```
+
+Passes one credential to the server and offers only two of its tools.
+
+### EXAMPLE 3
+```
+Register-ShpMcpServer -Path .\.vscode\mcp.json
+```
+
+Attaches every stdio server defined in a configuration file you named.
+
+## PARAMETERS
+
+### -Argument
+Arguments for the command, one array element per argument.
+
+```yaml
+Type: String[]
+Parameter Sets: Command
+Aliases:
+
+Required: False
+Position: Named
+Default value: @()
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Command
+The executable to run, for example 'npx' or 'python'.
+
+```yaml
+Type: String
+Parameter Sets: Command
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ConnectTimeoutSec
+How long to wait for the protocol probe and handshake.
+Default 10.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Environment
+Environment variables to give the server.
+The child does NOT inherit
+your environment block: it starts from a minimal base and receives
+exactly what you name here, so an ambient $env: credential is not
+handed to somebody else's process.
+
+```yaml
+Type: Hashtable
+Parameter Sets: Command
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Force
+Replace an existing attachment with the same name, stopping the old
+process first.
+This is also how a tool list is deliberately refreshed.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxTool
+Maximum number of tools to accept from the server.
+Default 64.
+Every
+tool schema is re-sent and billed on every round-trip of a Turn.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Name
+The alias for this server.
+It namespaces the server's tools as
+mcp_<alias>_<tool>, so two servers offering a 'search' tool cannot
+collide.
+Mandatory when starting a command; an optional filter when
+reading a configuration file.
+
+```yaml
+Type: String
+Parameter Sets: Command
+Aliases:
+
+Required: True
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases:
+
+Required: False
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PassThru
+Return the record of each server that was attached.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Path
+Path to an MCP configuration file to read.
+Both the VS Code shape
+({ "servers": ...
+}) and the Claude Desktop shape
+({ "mcpServers": ...
+}) are accepted.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequestTimeoutSec
+How long to wait for any later request, including a tool call.
+Default 30.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ToolName
+Offer only these tools from the server.
+Supports wildcards.
+This is the
+one place where an MCP server's reach can honestly be reduced.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: True
+```
+
+### -WorkingDirectory
+Directory to start the server in.
+Defaults to the current location.
+
+```yaml
+Type: String
+Parameter Sets: Command
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Confirm
+Prompts you for confirmation before running the cmdlet.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: cf
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -WhatIf
+Shows what would happen if the cmdlet runs.
+The cmdlet is not run.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: wi
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+## INPUTS
+
+## OUTPUTS
+
+### None by default; the server record when -PassThru is used.
+## NOTES
+
+## RELATED LINKS
+
+[Get-ShpMcpServer]()
+
+[Unregister-ShpMcpServer]()
+
+[Invoke-Shp]()
+
+
+
+
+
