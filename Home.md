@@ -4,7 +4,7 @@ GitHub Copilot in your PowerShell terminal: device-flow authentication, model
 listing, chat, and agentic tool-calling with usage and cost reporting.
 
 This wiki is generated automatically from the module source. It documents
-ShellPilot version **0.4.0-preview0008**.
+ShellPilot version **0.4.0-preview0009**.
 
 ## Getting started
 

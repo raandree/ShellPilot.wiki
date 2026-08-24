@@ -10,12 +10,12 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
  [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
  [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
- [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
- [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
- [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
- [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>]
- [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+ [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>]
+ [-JsonSchema <String>] [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents]
+ [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
+ [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -25,12 +25,12 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-S
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
  [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
  [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
- [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
- [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-UseServerSideState]
- [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
- [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>]
- [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+ [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>]
+ [-JsonSchema <String>] [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents]
+ [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
+ [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -110,12 +110,33 @@ create_directory) for this call.
 
 ### EXAMPLE 7
 ```
+Invoke-Shp -Prompt 'Worum geht es in dieser Mail?' -Attachment '.\flight-delay.msg'
+```
+
+Attaches a file of any format.
+A .msg is an OLE2 compound file, so it is
+not decoded here: the model is told the path, the size, that the leading
+bytes are d0 cf 11 e0 a1 b1 1a e1, and that it should decode the file
+itself - which it can, using read_file and run_command.
+
+### EXAMPLE 8
+```
+Invoke-Shp -Prompt 'Fasse beide Belege zusammen.' -Attachment '.\boarding.jpg', '.\notes.md'
+```
+
+Mixes formats in one call.
+The image goes down the vision path and the
+Markdown is inlined into the prompt; the result's Attachments member
+reports how each one was classified and whether it was truncated.
+
+### EXAMPLE 9
+```
 Invoke-Shp -Prompt 'Refactor this loop.' -SystemPrompt 'You are a terse senior PowerShell engineer. Reply with code only, no prose.'
 ```
 
 Adds an ad-hoc (literal) system instruction on top of the built-in persona.
 
-### EXAMPLE 8
+### EXAMPLE 10
 ```
 Invoke-Shp -Prompt 'Refactor this loop.' -SystemPromptPath 'C:\Users\me\.copilot\agents\Software Engineer Agent.agent.md'
 ```
@@ -124,7 +145,7 @@ Reads the system prompt from a file (front-matter stripped) instead of
 passing literal text.
 Mutually exclusive with -SystemPrompt.
 
-### EXAMPLE 9
+### EXAMPLE 11
 ```
 Invoke-Shp -Prompt 'Write a function to parse a CSV.' -InstructionPath .\.github\instructions\powershell.instructions.md, .\Skills\style\SKILL.md
 ```
@@ -133,7 +154,7 @@ Loads two customisation files - a VS Code instruction file and a skill -
 strips their YAML front-matter, and injects both bodies into the system
 prompt.
 
-### EXAMPLE 10
+### EXAMPLE 12
 ```
 Invoke-Shp -Prompt 'Convert this docx to markdown.' -SkillPath C:\Users\me\.copilot\skills
 ```
@@ -142,7 +163,7 @@ Discovers every skill under the folder, shows the model their names and
 descriptions, and lets it call the load_skill tool to pull the full
 SKILL.md body of whichever skill is relevant (progressive disclosure).
 
-### EXAMPLE 11
+### EXAMPLE 13
 ```
 Invoke-Shp -Model claude-opus-4.8 -Prompt 'Prove there are infinitely many primes.' -ReasoningEffort max
 ```
@@ -152,7 +173,7 @@ model thinks harder before answering.
 Pair with -MaxOutputTokens to cap
 the reply length.
 
-### EXAMPLE 12
+### EXAMPLE 14
 ```
 Invoke-Shp -Model claude-opus-4.8 -Prompt 'Write a 2000-word essay on PowerShell.' -MaxOutputTokens 64000
 ```
@@ -163,7 +184,7 @@ than the 16000-token non-streaming cap.
 Add -DisableStreaming for a
 single buffered reply.
 
-### EXAMPLE 13
+### EXAMPLE 15
 ```
 Invoke-Shp -Prompt "Score this answer 0-1 and reply with only the number.`n$answer" -Temperature 0 -DisableBrowsing -DisableFileAccess -DisableTerminal -DisableUserPrompts
 ```
@@ -174,7 +195,7 @@ near-deterministic, so rerunning the same grading call yields the same
 verdict and the grader itself stops contributing variance to the
 measurement.
 
-### EXAMPLE 14
+### EXAMPLE 16
 ```
 1..5 | ForEach-Object { (Invoke-Shp -Prompt 'Name one PowerShell cmdlet.' -Temperature 0.7 -Seed 1234).Content }
 ```
@@ -184,7 +205,7 @@ Measures the spread of a prompt at a realistic operating temperature.
 asks for best-effort repeatability of the sequence, so the observed
 spread reflects the prompt rather than an unpinned sampler.
 
-### EXAMPLE 15
+### EXAMPLE 17
 ```
 Invoke-Shp -Prompt 'Which files in this folder are larger than 1 MB? Use the terminal.'
 ```
@@ -196,7 +217,7 @@ returned object's CommandsRun lists what it executed.
 Pass
 -DisableTerminal to forbid shell access.
 
-### EXAMPLE 16
+### EXAMPLE 18
 ```
 Invoke-Shp -Prompt 'Write a function following our standards.' -InstructionRoot ~/.copilot/instructions
 ```
@@ -206,7 +227,7 @@ description and lets it call load_instruction to pull the relevant ones
 itself (progressive disclosure), instead of forcing every file into the
 prompt with -InstructionPath.
 
-### EXAMPLE 17
+### EXAMPLE 19
 ```
 Invoke-Shp -Prompt 'Rename my photos sensibly.'
 Get-ShpUsage -Summary
@@ -217,7 +238,7 @@ console (answer it and it continues).
 Afterwards Get-ShpUsage -Summary
 reports the tokens, cost and credits the session has spent.
 
-### EXAMPLE 18
+### EXAMPLE 20
 ```
 Invoke-Shp -Prompt 'What is 43 + 43?'
 Invoke-Shp -Prompt 'What was the result of the last prompt?'
@@ -228,7 +249,7 @@ first because Invoke-Shp records every call into the running session
 chat and seeds the next call from it.
 To start over, run Clear-ShpChat.
 
-### EXAMPLE 19
+### EXAMPLE 21
 ```
 $r1 = Invoke-Shp -Prompt 'Pick a number between 1 and 10.'
 $r2 = Invoke-Shp -Prompt 'Now double it.' -History $r1.History
@@ -290,6 +311,43 @@ of inline guidance for a single call.
 
 ```yaml
 Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Attachment
+One or more files of ANY format to attach to the prompt.
+Each file is
+classified by its content rather than its extension and routed:
+
+- An image joins the vision path, exactly as -Image would.
+- A text file (any encoding) is decoded and inlined into the prompt,
+  capped per file with a truncation marker.
+- Anything else is described rather than decoded: the model is given the
+  absolute path, the size, the format identified from the file's magic
+  number, and a hex preview of the head - enough to recognise the format
+  and decode the file itself with read_file and run_command.
+
+ShellPilot deliberately converts nothing.
+A converter table would need a
+dependency and a new extractor per format, while the model already has
+the tools and only lacks the first bytes.
+A binary attachment therefore
+needs file or terminal access to be useful; a warning is emitted when
+both are disabled.
+
+Attachment content is inserted into the USER message and framed as data,
+never as a system instruction, because a document is untrusted content.
+Use Set-ShpToolPolicy to bound what the model may then do.
+
+```yaml
+Type: String[]
 Parameter Sets: (All)
 Aliases:
 
@@ -537,6 +595,25 @@ vision-capable models.
 Each local file is embedded as a base64 data URI;
 each URL is passed by reference.
 Forces the chat API shape.
+
+Only image files are accepted (.bmp, .gif, .jpeg, .jpg, .png, .webp).
+For any other format use -Attachment, which takes a file of any kind.
+
+The service refuses a whole request body over 5 MiB and base64 costs
+4 bytes per 3, so an ordinary phone photo is already over the ceiling.
+Rather than fail the call, an oversized image is re-encoded to fit, and
+resolution is the LAST thing given up: JPEG quality is reduced first at
+full size, and dimensions only change when compression alone cannot
+reach the budget.
+A warning always says what it cost, and specifically
+warns about small text when the dimensions changed - measured, a scanned
+page that read correctly at full size returned a confidently WRONG
+reference number once scaled to 1568px.
+Re-encoding needs an in-box
+image codec, which exists on Windows only; elsewhere an oversized image
+is refused with its sizes named.
+An https URL is exempt entirely: it is
+sent by reference.
 
 ```yaml
 Type: String[]
