@@ -7,11 +7,12 @@ Sends a prompt to GitHub Copilot and returns the response with usage and cost.
 ```
 Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendSystemPrompt <String>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
- [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
- [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
- [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
- [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>]
- [-JsonSchema <String>] [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-DisableRedaction]
+ [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
+ [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>] [-ReasoningEffort <String>]
+ [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
+ [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
+ [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-EventStream <String>] [-AsJob]
  [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
  [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
  [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
@@ -22,11 +23,12 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
 ```
 Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-SystemPromptPath <String[]>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
- [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-ShowThinking]
- [-DisableStreaming] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
- [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
- [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>]
- [-JsonSchema <String>] [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-DisableRedaction]
+ [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
+ [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>] [-ReasoningEffort <String>]
+ [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
+ [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
+ [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-EventStream <String>] [-AsJob]
  [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
  [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
  [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
@@ -47,6 +49,12 @@ write_file / create_directory), -DisableTerminal (run_command), and
 Pass -DisableStreaming for a single
 buffered reply instead of live token streaming.
 
+For an unattended run, pass -NonInteractive (implied by a truthy
+$env:CI): it withdraws ask_user and turns any would-be prompt into a
+terminating error instead of a wait.
+In CI the call also has to name a
+backend - see Test-ShpCiReadiness.
+
 Point -SkillPath at one or more skill roots and/or -InstructionRoot at
 one or more instruction roots to let the model discover skills and
 *.instructions.md files by name and description and pull the full body
@@ -57,6 +65,12 @@ USD cost and credit count (from the module price table), the tool calls
 executed, timing, and the raw response.
 Every call is also appended to
 the per-session usage log (see Get-ShpUsage).
+
+Nothing here is fatal by default: a budget stop, a truncated reply and an
+empty answer all come back as data on that object.
+Pass -FailOn to turn
+named outcomes into terminating errors instead, so an unattended pipeline
+step fails rather than shipping a half-finished artifact.
 
 The -Model parameter supports tab-completion backed by Get-ShpModelName.
 
@@ -261,6 +275,66 @@ the prior result's History back in.
 chat entirely - handy in scripts and pipelines where each invocation
 must be self-contained.
 
+### EXAMPLE 22
+```
+try {
+    $r = Invoke-Shp -Prompt 'Summarise the release notes.' -MaxBudgetUSD 0.50 `
+        -FailOn BudgetExceeded, Truncated, NoContent -DisableTerminal -DisableUserPrompts
+    $r.Content | Set-Content summary.md
+} catch {
+    Write-Host "::error::$($_.Exception.Message)"
+    Write-Host "condition: $($_.FullyQualifiedErrorId)  spent: $($_.TargetObject.CostUSD)"
+    exit 1
+}
+```
+
+The CI wrapper.
+ShellPilot raises a terminating error and stops there -
+it never calls exit and never sets $LASTEXITCODE, because a module that
+terminates its host cannot be composed - so the step's exit code is the
+caller's job.
+The error id tells the wrapper which condition fired and
+TargetObject still carries what the abandoned turn cost.
+
+### EXAMPLE 23
+```
+$env:SHELLPILOT_API_BASE = 'https://models.example.com/v1'
+$env:SHELLPILOT_API_KEY  = $secretFromTheVault
+Invoke-Shp -Prompt 'Review the diff on stdin.' -NonInteractive
+```
+
+The supported unattended profile.
+The environment names an
+OpenAI-compatible endpoint, so the run never touches the Copilot
+backend and passes the CI gate; -NonInteractive is redundant on a runner
+that already sets $env:CI and is spelled out here for a scheduled task
+that does not.
+Check the whole profile first with Test-ShpCiReadiness.
+
+### EXAMPLE 24
+```
+Invoke-Shp -Prompt 'Audit the build log.' -EventStream ./shp-events.jsonl -NonInteractive
+Get-Content ./shp-events.jsonl | ConvertFrom-Json | Where-Object type -eq 'tool.call'
+```
+
+The headless profile.
+Every step of the turn is appended to the stream
+as one JSON object per line, so a CI log collector reads what happened
+without parsing prose - and a run killed mid-turn still leaves a file
+that parses up to its last complete line.
+
+### EXAMPLE 25
+```
+$job = Invoke-Shp -Prompt 'Summarise the repository.' -AsJob -EventStream ./shp-events.jsonl
+$r = Receive-Job -Job $job -Wait -AutoRemoveJob
+$r.Content
+```
+
+The job model.
+Receive-Job hands back the very same ShellPilot.Result a
+synchronous call would have returned, and -AsJob does not turn the event
+stream off - the job writes it.
+
 ## PARAMETERS
 
 ### -AllowPrivateNetwork
@@ -317,6 +391,35 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AsJob
+Run the call in a background thread job and return the job object
+immediately.
+Receive-Job resolves it to the same ShellPilot.Result the
+synchronous call would have returned - a thread job runs in the same
+process, so nothing is serialised.
+
+The job gets a copy of the session context, session defaults, cached
+model limits, tool policy, redaction policy and registered tools, but
+it runs STATELESS against the session conversation: it is seeded from a
+snapshot of the session chat and does not write back, because a job
+finishing at an arbitrary time must not race the caller's next call.
+The constituted conversation is still on the result's History member.
+Attached MCP servers do not travel into a job.
+-EventStream is
+honoured: the job writes the stream.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -422,6 +525,39 @@ These records let a host
 render live tool activity without parsing the -ShowThinking host trace,
 and are silent on the console under the default InformationPreference.
 Pass this switch to turn them off.
+It does not affect -EventStream,
+which is a separate sink with its own switch.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableRedaction
+Turn off egress redaction.
+By default, immediately before each
+round-trip, the accumulated conversation - the prompt, any inlined
+-Attachment text, and every tool result (run_command / read_file /
+fetch_url output, an MCP or user-tool result) - is scanned for common
+secret shapes (GitHub tokens, AWS access key ids, PEM private-key
+blocks, JWTs, basic-auth URL credentials, and connection-string
+password fields) and a match is replaced with a stable, named
+placeholder such as [redacted:github-token].
+The model's own reply is
+never touched.
+This switch sends the turn verbatim instead, exactly as
+before egress redaction existed.
+Use Set-ShpRedactionPolicy to add
+patterns rather than turning the control off entirely; see the
+result's Redactions member for what actually matched (pattern name and
+count only, never the matched value).
 
 ```yaml
 Type: SwitchParameter
@@ -558,6 +694,112 @@ Aliases:
 Required: False
 Position: Named
 Default value: $script:DefaultEditorVersion
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -EventStream
+Write a headless JSONL event stream to this path - one JSON object per
+line, appended as it happens, covering the turn start, every model
+request, each streamed reasoning chunk under -ShowThinking, every tool
+call and result, usage, retries, errors and the final answer.
+Pass '-'
+to write the lines to the Information stream (tag 'ShpEvent') instead
+of a file.
+
+Every record carries schemaVersion, a monotonic sequence, an ISO 8601
+UTC timestamp, a type and a flat data object; see spec 027 for the
+type-to-data table.
+Because each line is appended whole, a run killed
+mid-turn still leaves a file that parses up to its last complete line.
+A later call appending to a valid stream continues its sequence.
+Use a
+distinct path for each concurrently running call.
+
+Streamed reasoning boundaries are preserved, but their records flush
+after the model request finishes (successfully or with an error) so the
+complete available trace can be redacted before it is divided back into
+chunks.
+This catches secrets split by an SSE frame boundary.
+
+Every string in every payload goes through the same redaction seam the
+request body does, so a secret in a tool result does not reach the
+stream verbatim (-DisableRedaction turns that off here too).
+A
+run_command tool-call event records the tool name and the policy
+decision but never the command line, which is where a credential
+passed on a command line would otherwise land.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -FailOn
+Turn one or more disappointing outcomes into a TERMINATING error, so an
+unattended step fails instead of exiting 0 on an answer that never
+arrived.
+Omit it and nothing changes: a budget stop stays a warning plus
+the BudgetExceeded property, and every other condition below stays a
+plain result you inspect yourself.
+
+Accepts any combination of:
+
+- BudgetExceeded - the -MaxBudgetUSD cap stopped the tool-calling loop.
+  Error id ShpBudgetExceeded.
+- Truncated - the model hit its output cap (FinishReason 'length').
+  Error id ShpTruncated.
+This is a chat-shape finish reason; the
+  responses shape reports a status instead, so pair it with the chat
+  shape (the default) rather than -UseServerSideState.
+- ToolIterationLimit - the loop hit -MaxToolIterations.
+Error id
+  ShpToolIterationLimit.
+This case already threw; listing it only
+  upgrades the opaque throw to a branchable error id.
+- NoContent - the reply is empty.
+Error id ShpNoContent.
+Tested on the
+  Content member you receive, so a turn that wrote files and returned no
+  message does NOT trip it: the file-work summary counts as content.
+- SchemaMismatch - -JsonSchema was supplied and the reply did not parse,
+  leaving ContentObject null.
+Error id ShpSchemaMismatch.
+Armed by
+  -JsonSchema only; -ResponseFormat json_object on its own has no schema
+  to mismatch.
+
+Conditions are tested in the order listed and the first match throws, so
+an empty reply under -FailOn NoContent, SchemaMismatch reports
+ShpNoContent.
+
+FullyQualifiedErrorId is '<error id>,Invoke-Shp' - branch on that rather
+than on the message text.
+The turn's whole result is carried on the
+error's TargetObject, because a -FailOn stop happens after the turn was
+billed: the cost, the usage log entry, the session chat and any partial
+content are all unchanged, and only the OUTPUT becomes an error.
+
+This module never calls exit and never sets $LASTEXITCODE - a module that
+terminates its host is a module you cannot compose.
+Wrap the call
+yourself; see the CI example below.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -919,6 +1161,39 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NonInteractive
+Run unattended.
+Implies -DisableUserPrompts, and turns any would-be
+prompt into a terminating error instead of something that waits: a model
+that calls ask_user anyway fails the call with ShpNonInteractivePrompt
+rather than blocking on a console nobody is watching.
+
+It is on automatically when $env:CI is truthy, because a runner is
+unattended whether or not the call said so.
+Pass -NonInteractive:$false
+to override that detection.
+
+In CI it also arms the backend gate: with no alternative backend
+configured the call is refused, because the default backend reaches the
+Copilot endpoints on the token owner's personal entitlement.
+Set
+$env:SHELLPILOT_API_BASE (with $env:SHELLPILOT_API_KEY), or set
+SHELLPILOT_ALLOW_COPILOT_BACKEND_IN_CI to accept that.
+See
+Test-ShpCiReadiness.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PluginVersion
 Editor-Plugin-Version header value sent with the request.
 
@@ -1195,7 +1470,11 @@ Accept wildcard characters: False
 ```
 
 ### -TokenPath
-Path to the cached OAuth token file.
+Path to an OAuth token file to authenticate with.
+Omit it to resolve the
+token by the module's precedence: the session context
+(Set-ShpContext -GitHubToken), then $env:SHELLPILOT_GITHUB_TOKEN, then
+the default token file written by Initialize-Shp.
 
 ```yaml
 Type: String
@@ -1204,7 +1483,7 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: $script:DefaultTokenPath
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -1322,7 +1601,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### and loaded on demand (InstructionsAvailable / InstructionsLoaded), the
 ### local files the model read and wrote (FilesRead / FilesWritten), the
 ### shell commands it ran (CommandsRun), the questions it asked on the
-### console (QuestionsAsked), the per-turn todo checklist it maintained
+### console (QuestionsAsked), the secrets redacted before egress unless
+### -DisableRedaction is set - pattern name and count only, never the
+### matched value (Redactions), the per-turn todo checklist it maintained
 ### unless -DisableTodoList is set (TodoList), any reasoning the model exposed
 ### (Reasoning), the sampling settings actually sent (Temperature / TopP /
 ### Seed, each null when the parameter was omitted and the model default

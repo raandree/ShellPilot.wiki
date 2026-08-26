@@ -6,8 +6,8 @@ Sets session-wide connection options for the ShellPilot cmdlets.
 ```
 Set-ShpContext [[-TimeoutSec] <Int32>] [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>]
  [[-NetworkOutageToleranceSec] <Int32>] [[-MaxContextWindowTokens] <Int32>] [[-ApiBase] <String>]
- [[-ApiKey] <String>] [-PassThru] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+ [[-ApiKey] <String>] [[-GitHubToken] <String>] [-PassThru] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -41,6 +41,12 @@ They are
 off unless you set them and are never a default; clear them to return to
 the standard Copilot session-token authentication.
 
+The GitHubToken option supplies the GitHub OAuth token in memory, for a
+pipeline or any other caller that cannot run the interactive device-code
+flow.
+It is held for the session only and is never written to disk -
+Initialize-Shp remains the only code path that writes a token file.
+
 ## EXAMPLES
 
 ### EXAMPLE 1
@@ -57,6 +63,14 @@ Set-ShpContext -ApiBase 'http://localhost:11434/v1' -ApiKey 'sk-local'
 ```
 
 Points ShellPilot at a local OpenAI-compatible server (opt-in).
+
+### EXAMPLE 3
+```
+Set-ShpContext -GitHubToken $tokenFromVault
+```
+
+Authenticates this session from a token held in memory, with no token
+file on disk and no interactive sign-in.
 
 ## PARAMETERS
 
@@ -91,6 +105,27 @@ Aliases:
 
 Required: False
 Position: 7
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GitHubToken
+GitHub OAuth token to authenticate with for this session, instead of the
+token file Initialize-Shp writes.
+Held in memory only and never
+persisted.
+It is used when a call does not name its own -TokenPath, and
+it wins over $env:SHELLPILOT_GITHUB_TOKEN and the default token file.
+Masked as *** by Get-ShpContext and by -PassThru.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 8
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

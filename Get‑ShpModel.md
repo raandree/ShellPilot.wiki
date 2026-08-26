@@ -178,7 +178,11 @@ Accept wildcard characters: False
 ```
 
 ### -TokenPath
-Path to the cached OAuth token file.
+Path to an OAuth token file to authenticate with.
+Omit it to resolve the
+token by the module's precedence: the session context
+(Set-ShpContext -GitHubToken), then $env:SHELLPILOT_GITHUB_TOKEN, then
+the default token file written by Initialize-Shp.
 
 ```yaml
 Type: String
@@ -187,7 +191,7 @@ Aliases:
 
 Required: False
 Position: 2
-Default value: $script:DefaultTokenPath
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

@@ -4,7 +4,7 @@ Performs the GitHub OAuth device-code flow and caches the access token.
 ## SYNTAX
 
 ```
-Initialize-Shp [[-TokenPath] <String>] [[-ClientId] <String>] [[-Scope] <String>] [-Force]
+Initialize-Shp [[-TokenPath] <String>] [[-ClientId] <String>] [[-Scope] <String>] [-Force] [-NonInteractive]
  [<CommonParameters>]
 ```
 
@@ -16,6 +16,14 @@ and user code, opens the browser, copies the code to the clipboard,
 polls GitHub until the user authorizes (or the code expires), and
 writes the resulting OAuth token to -TokenPath for later reuse by
 Get-ShpModel and Invoke-Shp.
+
+The device-code flow needs a person and a browser, so it is the wrong
+entry point for a pipeline.
+An unattended caller supplies the OAuth
+token in memory instead - $env:SHELLPILOT_GITHUB_TOKEN or
+Set-ShpContext -GitHubToken - and never calls this function at all.
+-NonInteractive says so up front rather than letting a runner block on a
+browser that will never open.
 
 ## EXAMPLES
 
@@ -54,6 +62,32 @@ Accept wildcard characters: False
 
 ### -Force
 Re-authenticate even if a token file already exists at -TokenPath.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NonInteractive
+Run unattended: never open a browser, never write to the clipboard, and
+fail with a terminating error rather than start a device-code flow that
+has nobody to complete it.
+An existing token file is still returned.
+It
+is on automatically when $env:CI is truthy; pass -NonInteractive:$false
+to override that detection.
+
+In CI this function is also refused outright unless
+SHELLPILOT_ALLOW_COPILOT_BACKEND_IN_CI is set, because signing in here
+exists only to enable Copilot-backend calls on a person's entitlement.
+See Test-ShpCiReadiness.
 
 ```yaml
 Type: SwitchParameter
@@ -110,15 +144,19 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### System.IO.FileInfo
 ### The file that contains the cached OAuth token.
 ## NOTES
-Demo helper for PSConfEU 2026 "Reverse AI-ngineering".
-Not for
-production use; the token is stored unencrypted on disk.
+The token is written through the at-rest seam: DPAPI-encrypted for the
+current Windows account, or mode 600 with the scheme recorded in the file
+on Linux and macOS.
+See specs/020-encrypted-token-storage.md for what
+that does and does not protect against.
 
 ## RELATED LINKS
 
 [Get-ShpModel]()
 
 [Invoke-Shp]()
+
+[Test-ShpCiReadiness]()
 
 
 

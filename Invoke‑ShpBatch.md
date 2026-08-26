@@ -10,10 +10,11 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
  [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
- [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
- [-MaxBatchBudgetUSD <Double>] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>]
+ [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>] [-FailBatchOnAnyItem] [-AsJob]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -23,10 +24,11 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
  [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
  [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
- [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>]
- [-MaxBatchBudgetUSD <Double>] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>]
+ [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>] [-FailBatchOnAnyItem] [-AsJob]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -61,6 +63,10 @@ cmdlet exists to prevent.
 Check Success, Error and ErrorRecord on each
 result; a single summary warning at the end names how many items did not
 complete.
+-FailBatchOnAnyItem is the one exception and it does not weaken
+the rule: it raises a single terminating error AFTER every item has run
+and every result has been written, so it converts the final tally into an
+exit condition rather than abandoning work.
 
 RESULTS ARRIVE IN COMPLETION ORDER, not input order, so position carries
 no meaning.
@@ -134,6 +140,38 @@ $r | Where-Object Success | ForEach-Object { $_.ContentObject.verdict }
 Requests a schema-constrained reply per item and reads the parsed object
 off each result.
 
+### EXAMPLE 6
+```
+try {
+    Invoke-ShpBatch -Prompt $prompts -JsonSchema $schema `
+        -FailOn SchemaMismatch, Truncated -FailBatchOnAnyItem |
+        Export-Csv verdicts.csv -NoTypeInformation
+} catch {
+    $_.TargetObject.Failed | Format-Table Id, FinishReason, Error
+    Write-Host "::error::$($_.Exception.Message)"
+    exit 1
+}
+```
+
+The CI wrapper.
+Every item still runs, an unparseable or truncated reply
+marks only its own item failed, and one terminating error at the end
+stops the step.
+The failed items are on the summary carried by
+TargetObject.
+
+### EXAMPLE 7
+```
+$job = Invoke-ShpBatch -Prompt $prompts -ThrottleLimit 8 -AsJob
+$results = Receive-Job -Job $job -Wait -AutoRemoveJob
+$results | Sort-Object Index | Format-Table Id, Success, CostUSD
+```
+
+Runs the whole batch in the background.
+Receive-Job yields the same
+ShellPilot.BatchResult objects the synchronous call would have produced;
+only the usage records stay behind in the job's own session.
+
 ## PARAMETERS
 
 ### -AllowPrivateNetwork
@@ -184,6 +222,33 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -AsJob
+Run the whole batch in a background thread job and return the job object
+immediately.
+Receive-Job resolves it to the same stream of
+ShellPilot.BatchResult objects the synchronous call would have returned
+- a thread job runs in the same process, so nothing is serialised.
+
+The job gets a copy of the session context, session defaults, cached
+model limits, tool policy, redaction policy and registered tools.
+The
+usage records the items produce are merged into the JOB's usage log, not
+the caller's, so Get-ShpUsage in the caller's session does not see them.
+The entitlement gate is still evaluated in the caller's session, so a
+refused backend fails at the call site rather than inside the job.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -DisableBrowsing
 Turn off the fetch_url tool for every item.
 
@@ -202,6 +267,29 @@ Accept wildcard characters: False
 ### -DisableFileAccess
 Turn off the read_file, list_directory, write_file and create_directory
 tools for every item.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisableRedaction
+Turn off egress redaction for every item.
+By default each item's
+prompt, attachments and tool results are scrubbed of common secret
+shapes before they leave the runner (see Invoke-Shp -DisableRedaction);
+this switch forwards -DisableRedaction to every worker instead.
+Any
+custom rules from Set-ShpRedactionPolicy travel to every worker the
+same way the tool policy does, so a batch is never the one path that
+redacts less than a single Invoke-Shp call would.
 
 ```yaml
 Type: SwitchParameter
@@ -263,6 +351,78 @@ Aliases:
 Required: False
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -FailBatchOnAnyItem
+After every item has finished, raise ONE terminating error if any item
+did not complete - whether it failed a -FailOn condition, failed for any
+other reason, or was rejected as malformed input.
+Items skipped by
+-MaxBatchBudgetUSD count as not completed too.
+
+FullyQualifiedErrorId is 'ShpBatchItemsFailed,Invoke-ShpBatch'.
+The
+error's TargetObject is a ShellPilot.BatchSummary with TotalCount,
+SucceededCount, FailedCount, SkippedCount and Failed - the failed
+results themselves, so a wrapper can report which items died without
+re-running anything.
+
+Note what a terminating error does to the pipeline: the results were
+already written, but the statement does not complete, so
+\`$r = Invoke-ShpBatch ...
+-FailBatchOnAnyItem\` leaves $r unassigned.
+Read
+the failures off TargetObject, or omit the switch and branch on Success
+yourself.
+As everywhere in this module, nothing calls exit or sets
+$LASTEXITCODE - the exit code is the caller's job.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -FailOn
+Applied to every item, exactly as Invoke-Shp -FailOn: BudgetExceeded,
+Truncated, ToolIterationLimit, NoContent and/or SchemaMismatch turn a
+disappointing outcome into a failure.
+See Invoke-Shp for what each
+condition tests and which error id it raises.
+
+A tripped condition NEVER aborts the batch.
+The item comes back with
+Success false, the message on Error and the whole ErrorRecord on
+ErrorRecord - so FullyQualifiedErrorId is still there to branch on - and
+every other item runs to completion regardless.
+That is the same
+isolation contract a failed HTTP call already has, and it is the reason
+the switch is safe to turn on for a large sweep.
+
+The item keeps its Model, FinishReason, Usage and CostUSD, because a
+-FailOn stop is a turn that completed and was billed.
+Content and
+ContentObject are withheld, as they are for any unsuccessful item; the
+full result is still on the item's Result member.
+Batch spend accounting
+counts a failed item's cost, so -MaxBatchBudgetUSD is not fooled by it.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -467,6 +627,28 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NonInteractive
+Run unattended.
+A batch already forces -DisableUserPrompts, so what this
+adds is the rest of the profile: any would-be prompt inside an item
+becomes a terminating error for that item, and in CI the batch is
+refused before a single worker starts unless a backend is configured or
+SHELLPILOT_ALLOW_COPILOT_BACKEND_IN_CI is set.
+It is on automatically
+when $env:CI is truthy; pass -NonInteractive:$false to override that.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Prompt
 The prompts to send.
 Accepts plain strings, or objects with a Prompt
@@ -663,7 +845,10 @@ Accept wildcard characters: False
 ```
 
 ### -TokenPath
-Path to the cached OAuth token file, read by every worker.
+Path to an OAuth token file to authenticate with, read by every worker.
+Omit it to resolve the token by the module's precedence: the session
+context (Set-ShpContext -GitHubToken, replayed into every worker), then
+$env:SHELLPILOT_GITHUB_TOKEN, then the default token file.
 
 ```yaml
 Type: String
