@@ -39,12 +39,13 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-S
 Obtains a Copilot session token, sends -Prompt to the chat API (falling
 back to the responses API for models that require it), streams the reply
 to the host by default, and runs a tool-calling loop that lets the model
-fetch web pages, read/list/create/write local files, run shell commands,
-and ask the user questions on the console.
-All four tool categories are
-on by default; turn them off individually with -DisableBrowsing (the
-fetch_url tool), -DisableFileAccess (read_file / list_directory /
-write_file / create_directory), -DisableTerminal (run_command), and
+fetch web pages, read/list/search/create/write local files, run shell
+commands, and ask the user questions on the console.
+All four tool
+categories are on by default; turn them off individually with
+-DisableBrowsing (the fetch_url tool), -DisableFileAccess (read_file /
+list_directory / glob_files / grep_files / write_file /
+create_directory), -DisableTerminal (run_command), and
 -DisableUserPrompts (ask_user).
 Pass -DisableStreaming for a single
 buffered reply instead of live token streaming.
@@ -119,8 +120,8 @@ The returned object's FilesRead lists what it actually read.
 Invoke-Shp -Prompt 'Explain this prompt.' -DisableFileAccess
 ```
 
-Disables the file tools (read_file / list_directory / write_file /
-create_directory) for this call.
+Disables the file tools (read_file / list_directory / glob_files /
+grep_files / write_file / create_directory) for this call.
 
 ### EXAMPLE 7
 ```
@@ -481,9 +482,10 @@ Accept wildcard characters: False
 ### -DisableFileAccess
 Turn off local file access.
 By default the read_file, list_directory,
-write_file and create_directory tools are exposed to the model so it can
-read, list, create and write files and folders (with the caller's own
-privileges, no path sandboxing); this switch disables all of them.
+glob_files, grep_files, write_file and create_directory tools are
+exposed to the model so it can read, list, search, create and write
+files and folders (with the caller's own privileges, no path
+sandboxing); this switch disables all of them.
 
 ```yaml
 Type: SwitchParameter
