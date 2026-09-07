@@ -24,6 +24,11 @@ The log is scoped to the
 current PowerShell session and is not persisted to disk; reset it with
 Clear-ShpUsage.
 
+Bounded requests whose Usage is unknown retain null aggregate tokens
+and cost.
+Their summaries include UnknownUsageCalls and KnownUsage,
+preserving reported partial values without describing them as totals.
+
 A call that FAILED is recorded too, with Success false and the failure
 message on Error, carrying whatever spend its completed round-trips had
 already incurred.

@@ -13,10 +13,11 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
  [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
  [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
  [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-EventStream <String>] [-AsJob]
- [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
- [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
- [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry]
+ [-RequestTransport <ScriptBlock>] [-RequestLimits <Hashtable>] [-RequestTokenCounter <ScriptBlock>]
+ [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
+ [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
+ [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -29,10 +30,11 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-S
  [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
  [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
  [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-EventStream <String>] [-AsJob]
- [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-EditorVersion <String>]
- [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
- [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry]
+ [-RequestTransport <ScriptBlock>] [-RequestLimits <Hashtable>] [-RequestTokenCounter <ScriptBlock>]
+ [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
+ [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
+ [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -1163,6 +1165,26 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoAutomaticRetry
+Disable every automatic resend, including HTTP retries, network-outage
+tolerance, Session-token recovery, API-shape fallback, and degraded
+reasoning or server-side state requests.
+Authentication also uses zero
+retries.
+The first failure is returned to the caller.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -NonInteractive
 Run unattended.
 Implies -DisableUserPrompts, and turns any would-be
@@ -1241,6 +1263,102 @@ Use Get-ShpModel to see a model's ReasoningEfforts.
 
 ```yaml
 Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequestBudgetMode
+Admission uses verified counts by default.
+Explicit provider-estimate
+mode requires RequestLimits and a counter returning Kind estimated.
+Token and Engine-priced cost budgets then govern estimates, not a
+guaranteed provider charge.
+Reported consumption can only increase a
+reservation.
+An overrun or unknown Usage stops before further Tool or
+provider dispatch.
+Strict invocation behavior remains unchanged.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Verified
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequestLimits
+Opt-in owned-transport admission limits: MaxInputTokens per request,
+MaxTotalTokens for cumulative input plus maximum output, and MaxCostUSD
+using frozen Engine pricing.
+Limits are copied at invocation startup.
+Every request reserves its full capacity before RequestTransport runs;
+reservations are retained even when transport fails or Usage is unknown.
+Requires RequestTransport and a verified RequestTokenCounter.
+The
+Engine currently ships no provider-specific complete-request counter.
+
+```yaml
+Type: Hashtable
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequestTokenCounter
+Trusted complete-request counter used only with RequestLimits.
+Receives
+a detached request including RequestDigest and returns RequestId,
+RequestDigest, Model, Mode, InputTokens, Scope ('complete-request'),
+Kind ('exact' or 'upper-bound'), and a bounded Source identifier.
+The host must verify its provider-specific framing and counting contract;
+a declaration or deterministic fixture alone is not that evidence.
+
+```yaml
+Type: ScriptBlock
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequestTransport
+Caller-owned synchronous transport for a credentialless Tool-calling
+loop.
+Receives one detached, versioned request containing Model,
+messages, Tool schemas and generation options, never credentials,
+endpoints or headers.
+Returns one normalized Invoke-CopilotTurn result.
+Requires DisableStreaming and MaxOutputTokens, implies
+NoAutomaticRetry, and cannot combine with AsJob, ApiBase, TokenPath or
+UseServerSideState.
+The host must authenticate, admit and account for
+requests through a supported Engine transport implementation.
+This
+callback is a trusted host capability, not a Model-callable Tool or
+a filesystem or network containment mechanism.
+
+```yaml
+Type: ScriptBlock
 Parameter Sets: (All)
 Aliases:
 
