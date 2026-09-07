@@ -7,8 +7,9 @@ Sends a prompt to GitHub Copilot and returns the response with usage and cost.
 ```
 Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendSystemPrompt <String>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
- [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-DisableRedaction]
- [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
+ [-Mode <String>] [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
+ [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserPrompts]
+ [-DisableRedaction] [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
  [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>] [-ReasoningEffort <String>]
  [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
  [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
@@ -16,16 +17,18 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendS
  [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry]
  [-RequestTransport <ScriptBlock>] [-RequestLimits <Hashtable>] [-RequestTokenCounter <ScriptBlock>]
  [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
- [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-TokenPath <String>] [-GitHubHost <String>] [-EditorVersion <String>] [-PluginVersion <String>]
+ [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ### PromptFromFile
 ```
 Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-SystemPromptPath <String[]>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
- [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserPrompts] [-DisableRedaction]
- [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
+ [-Mode <String>] [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
+ [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserPrompts]
+ [-DisableRedaction] [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
  [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>] [-ReasoningEffort <String>]
  [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
  [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
@@ -33,8 +36,9 @@ Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-S
  [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry]
  [-RequestTransport <ScriptBlock>] [-RequestLimits <Hashtable>] [-RequestTokenCounter <ScriptBlock>]
  [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-EditorVersion <String>] [-PluginVersion <String>] [-UserAgent <String>]
- [-IntegrationId <String>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-TokenPath <String>] [-GitHubHost <String>] [-EditorVersion <String>] [-PluginVersion <String>]
+ [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -464,6 +468,59 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -CommandEnvironmentVariable
+Additional parent environment variable names to pass to run_command.
+The child otherwise receives only a minimal platform base.
+Names are
+explicit, not wildcard patterns; passing a credential exposes it to the
+child.
+This reduces inheritance but does not provide containment.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DeferredToolLoading
+Opt into Turn-local loading of eligible registered User and MCP schemas
+through search_tools.
+Fixed built-ins stay eager.
+With an explicitly
+bound Tool parameter, selected dynamic schemas also stay eager.
+ExcludeTool, Plan, disabled categories, and MCP Server state only narrow
+eligibility.
+Search reads the Frozen tool list without contacting a
+Server or invoking a User tool.
+Matches become callable on the next
+request, never later in the same model response, and are not retained
+across calls.
+Search accepts a nonblank query up to 512 characters and
+maxResult (default 5, capped at 20).
+Results expose DeferredToolLoading,
+DeferredToolsAvailable, and DeferredToolsLoaded; existing availability
+members still describe eligible registrations.
+Reduces schema cost;
+it is not authorization, containment, or prompt-injection defense.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -DisableBrowsing
 Turn off web browsing.
 By default the fetch_url tool is exposed to the
@@ -746,6 +803,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ExcludeTool
+Exact tool names to remove after Tool inclusion and category switches.
+Exclusion wins and never re-enables a disabled tool.
+A model attempting
+a withdrawn tool receives the existing disabled-tool denial.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -FailOn
 Turn one or more disappointing outcomes into a TERMINATING error, so an
 unattended step fails instead of exiting 0 on an answer that never
@@ -798,6 +873,27 @@ yourself; see the CI example below.
 
 ```yaml
 Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GitHubHost
+HTTPS GitHub.com or Enterprise Cloud GHE.com authentication origin.
+Explicit value wins over Session context, SHELLPILOT_GITHUB_HOST, and
+the GitHub.com default.
+The resolved host is fixed for this call and
+used on every Session-token exchange.
+RequestTransport refuses this
+native credential option; the CI backend gate remains unchanged.
+
+```yaml
+Type: String
 Parameter Sets: (All)
 Aliases:
 
@@ -1113,6 +1209,32 @@ Aliases:
 Required: False
 Position: Named
 Default value: 25
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Mode
+Default preserves ordinary behavior.
+Plan is a per-call read-only policy
+preset: read, list, search, fetch, and the in-memory todo tool remain
+eligible; writes, edits, directory creation, terminal execution, User
+tools, MCP tools, and ask_user are withheld.
+Caller tool filters and
+category switches can narrow it further.
+A preset is a convenience, not an enforcement boundary.
+It intersects
+existing Tool policy checks and never replaces or mutates session policy.
+MCP tools are not covered by Tool policy and are therefore withheld.
+Reads and fetches still run with caller privileges; there is no containment.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Default
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -1598,6 +1720,27 @@ the default token file written by Initialize-Shp.
 
 ```yaml
 Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Tool
+Exact tool names to offer, intersected with enabled categories and
+available registrations.
+Applies to built-in, User, and namespaced MCP
+tools.
+An empty array offers none; unknown names are refused before
+credential resolution.
+Wildcards are not supported.
+
+```yaml
+Type: String[]
 Parameter Sets: (All)
 Aliases:
 

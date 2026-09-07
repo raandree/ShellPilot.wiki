@@ -3,16 +3,22 @@ Adds custom secret-redaction rules on top of the built-in patterns.
 
 ## SYNTAX
 
-### Rule (Default)
+### Environment (Default)
 ```
-Set-ShpRedactionPolicy [-Rule] <String[]> [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Set-ShpRedactionPolicy -SecretEnvironmentVariable <String[]> [-WhatIf]
+ [-Confirm] [<CommonParameters>]
+```
+
+### Rule
+```
+Set-ShpRedactionPolicy [-Rule] <String[]> [-SecretEnvironmentVariable <String[]>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```
-Set-ShpRedactionPolicy -Path <String> [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Set-ShpRedactionPolicy -Path <String> [-SecretEnvironmentVariable <String[]>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -44,6 +50,13 @@ active.
 
 ### EXAMPLE 1
 ```
+Set-ShpRedactionPolicy -SecretEnvironmentVariable DATABASE_PASSWORD
+```
+
+Redacts the current literal value without storing or reporting it.
+
+### EXAMPLE 2
+```
 Set-ShpRedactionPolicy -Rule 'InternalToken(itk_[A-Za-z0-9]{20,})'
 ```
 
@@ -51,7 +64,7 @@ Adds one custom pattern; a match is replaced with
 [redacted:InternalToken].
 The six built-in patterns still apply too.
 
-### EXAMPLE 2
+### EXAMPLE 3
 ```
 Set-ShpRedactionPolicy -Path ./redaction-policy.txt
 ```
@@ -92,6 +105,43 @@ Aliases:
 
 Required: True
 Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SecretEnvironmentVariable
+Names of environment variables whose current values must be redacted
+literally.
+Stored as names only and resolved for every outbound request
+and Event record, including batch workers.
+Unset or empty values add no
+match; nonempty values shorter than 8 characters are refused to prevent
+broad accidental replacement.
+Placeholders are [redacted:env-NAME].
+Can be used alone or combined with Rule or Path; replaces the current
+custom policy.
+Values are never included in policy or match reports.
+
+```yaml
+Type: String[]
+Parameter Sets: Environment
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: String[]
+Parameter Sets: Rule, Path
+Aliases:
+
+Required: False
+Position: Named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

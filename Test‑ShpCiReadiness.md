@@ -4,7 +4,7 @@ Reports whether this session is configured to run ShellPilot unattended.
 ## SYNTAX
 
 ```
-Test-ShpCiReadiness [[-ApiBase] <String>] [[-TokenPath] <String>] [-NonInteractive]
+Test-ShpCiReadiness [[-ApiBase] <String>] [[-TokenPath] <String>] [[-GitHubHost] <String>] [-NonInteractive]
  [<CommonParameters>]
 ```
 
@@ -75,6 +75,25 @@ Aliases:
 
 Required: False
 Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GitHubHost
+Test an explicit GitHub authentication origin instead of Session context
+or SHELLPILOT_GITHUB_HOST.
+Reports the resolved origin and its source
+without sending a request.
+Invalid host configuration makes Ready false.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 3
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

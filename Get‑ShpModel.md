@@ -4,10 +4,10 @@ Lists Copilot models available at one or more API endpoints.
 ## SYNTAX
 
 ```
-Get-ShpModel [[-Endpoint] <String>] [[-TokenPath] <String>] [[-EditorVersion] <String>]
- [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>] [[-TimeoutSec] <Int32>]
- [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>] [[-NetworkOutageToleranceSec] <Int32>]
- [<CommonParameters>]
+Get-ShpModel [[-Endpoint] <String>] [[-TokenPath] <String>] [[-GitHubHost] <String>]
+ [[-EditorVersion] <String>] [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>]
+ [[-TimeoutSec] <Int32>] [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>]
+ [[-NetworkOutageToleranceSec] <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -54,7 +54,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 3
+Position: 4
 Default value: $script:DefaultEditorVersion
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -77,6 +77,30 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -GitHubHost
+HTTPS GitHub.com or Enterprise Cloud GHE.com authentication origin.
+Explicit value wins over Session context and SHELLPILOT_GITHUB_HOST.
+For an enterprise host every endpoint selection uses the service-returned
+per-account API endpoint.
+An absent endpoint is refused, never guessed
+or replaced with the GitHub.com fallback map.
+An explicit host lookup does not populate the shared session model-limit
+cache.
+To warm that cache, set GitHubHost through Set-ShpContext and call
+Get-ShpModel without a per-call host override.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 3
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -IntegrationId
 Copilot-Integration-Id header value sent with the request.
 
@@ -86,7 +110,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 6
+Position: 7
 Default value: $script:DefaultIntegrationId
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -103,7 +127,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 8
+Position: 9
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -121,7 +145,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 10
+Position: 11
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -136,7 +160,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 4
+Position: 5
 Default value: $script:DefaultPluginVersion
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -153,7 +177,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 9
+Position: 10
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -171,7 +195,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 7
+Position: 8
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -205,7 +229,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 5
+Position: 6
 Default value: $script:DefaultUserAgent
 Accept pipeline input: False
 Accept wildcard characters: False

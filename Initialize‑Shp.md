@@ -4,8 +4,8 @@ Performs the GitHub OAuth device-code flow and caches the access token.
 ## SYNTAX
 
 ```
-Initialize-Shp [[-TokenPath] <String>] [[-ClientId] <String>] [[-Scope] <String>] [-Force] [-NonInteractive]
- [<CommonParameters>]
+Initialize-Shp [[-TokenPath] <String>] [[-GitHubHost] <String>] [[-ClientId] <String>] [[-Scope] <String>]
+ [-Force] [-NonInteractive] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -54,7 +54,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 2
+Position: 3
 Default value: $script:DefaultClientId
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -71,6 +71,26 @@ Aliases:
 Required: False
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GitHubHost
+HTTPS GitHub.com or Enterprise Cloud GHE.com sign-in origin.
+Overrides
+Session context and SHELLPILOT_GITHUB_HOST; defaults to https://github.com.
+Use the same host for later API calls.
+No credential format or entitlement
+is inferred from this setting; use a token belonging to the selected host.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 2
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -111,7 +131,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 3
+Position: 4
 Default value: Read:user
 Accept pipeline input: False
 Accept wildcard characters: False

@@ -9,12 +9,13 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-AppendSystemPrompt <String>] [-InstructionPath <String[]>] [-InstructionRoot <String[]>]
  [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
  [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
- [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
- [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>]
- [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>] [-FailBatchOnAnyItem] [-AsJob]
- [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
- [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+ [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
+ [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserTools]
+ [-DisableTodoList] [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>]
+ [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>]
+ [-FailBatchOnAnyItem] [-AsJob] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
+ [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
@@ -23,12 +24,13 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-AppendSystemPrompt <String>] [-InstructionPath <String[]>] [-InstructionRoot <String[]>]
  [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
  [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
- [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-DisableUserTools] [-DisableTodoList]
- [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>]
- [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>] [-FailBatchOnAnyItem] [-AsJob]
- [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
- [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+ [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
+ [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserTools]
+ [-DisableTodoList] [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>]
+ [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>]
+ [-FailBatchOnAnyItem] [-AsJob] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
+ [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -249,6 +251,49 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -CommandEnvironmentVariable
+Additional parent environment variable names to pass to run_command in
+every item.
+The minimal platform base is always available; credentials
+and other variables require explicit names.
+This is not containment.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DeferredToolLoading
+Forward opt-in deferred Tool schema loading to each item, including
+batches run with AsJob.
+Each Turn starts with its own unloaded set.
+Replayed User tools may be searched; attached MCP processes are not
+shared with workers.
+Fixed built-ins and explicitly selected Tool names
+remain eager.
+ExcludeTool still wins.
+Reduces schema cost; it is not
+authorization, containment, or prompt-injection defense.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -DisableBrowsing
 Turn off the fetch_url tool for every item.
 
@@ -356,6 +401,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ExcludeTool
+Exact tool names to withdraw after inclusion and category switches for
+every item.
+Exclusion wins; unknown names are refused by the worker.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -FailBatchOnAnyItem
 After every item has finished, raise ONE terminating error if any item
 did not complete - whether it failed a -FailOn condition, failed for any
@@ -418,6 +480,25 @@ counts a failed item's cost, so -MaxBatchBudgetUSD is not fooled by it.
 
 ```yaml
 Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GitHubHost
+HTTPS GitHub.com or Enterprise Cloud GHE.com authentication origin for
+every item.
+Explicit value wins over the replayed Session context and
+SHELLPILOT_GITHUB_HOST.
+Does not bypass the Copilot backend gate in CI.
+
+```yaml
+Type: String
 Parameter Sets: (All)
 Aliases:
 
@@ -853,6 +934,25 @@ $env:SHELLPILOT_GITHUB_TOKEN, then the default token file.
 
 ```yaml
 Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Tool
+Exact tool names to offer in every item, intersected with enabled
+categories.
+An empty array offers none.
+MCP remains unavailable in batch
+workers; this option does not create or widen a registration.
+
+```yaml
+Type: String[]
 Parameter Sets: (All)
 Aliases:
 

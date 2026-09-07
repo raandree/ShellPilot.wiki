@@ -4,10 +4,10 @@ Generates embedding vectors for one or more pieces of text.
 ## SYNTAX
 
 ```
-Request-ShpEmbedding [-Text] <String[]> [[-Model] <String>] [[-TokenPath] <String>] [[-EditorVersion] <String>]
- [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>] [[-TimeoutSec] <Int32>]
- [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>] [[-NetworkOutageToleranceSec] <Int32>]
- [<CommonParameters>]
+Request-ShpEmbedding [-Text] <String[]> [[-Model] <String>] [[-TokenPath] <String>] [[-GitHubHost] <String>]
+ [[-EditorVersion] <String>] [[-PluginVersion] <String>] [[-UserAgent] <String>] [[-IntegrationId] <String>]
+ [[-TimeoutSec] <Int32>] [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>]
+ [[-NetworkOutageToleranceSec] <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -48,8 +48,25 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 4
+Position: 5
 Default value: $script:DefaultEditorVersion
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GitHubHost
+HTTPS GitHub.com or Enterprise Cloud GHE.com authentication origin.
+Explicit value wins over Session context and SHELLPILOT_GITHUB_HOST.
+The service-returned API endpoint is preserved for the embedding request.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 4
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -63,7 +80,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 7
+Position: 8
 Default value: $script:DefaultIntegrationId
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -80,7 +97,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 9
+Position: 10
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -114,7 +131,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 11
+Position: 12
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -129,7 +146,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 5
+Position: 6
 Default value: $script:DefaultPluginVersion
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -146,7 +163,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 10
+Position: 11
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -181,7 +198,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 8
+Position: 9
 Default value: 0
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -215,7 +232,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 6
+Position: 7
 Default value: $script:DefaultUserAgent
 Accept pipeline input: False
 Accept wildcard characters: False

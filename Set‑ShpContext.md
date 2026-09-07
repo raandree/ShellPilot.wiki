@@ -6,8 +6,8 @@ Sets session-wide connection options for the ShellPilot cmdlets.
 ```
 Set-ShpContext [[-TimeoutSec] <Int32>] [[-MaxRetryCount] <Int32>] [[-RetryDelaySec] <Int32>]
  [[-NetworkOutageToleranceSec] <Int32>] [[-MaxContextWindowTokens] <Int32>] [[-ApiBase] <String>]
- [[-ApiKey] <String>] [[-GitHubToken] <String>] [-PassThru] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+ [[-ApiKey] <String>] [[-GitHubToken] <String>] [[-GitHubHost] <String>] [-PassThru]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -105,6 +105,27 @@ Aliases:
 
 Required: False
 Position: 7
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -GitHubHost
+HTTPS GitHub.com or Enterprise Cloud GHE.com authentication origin for
+subsequent API calls.
+Overrides SHELLPILOT_GITHUB_HOST, but not an
+explicit per-call host.
+Invalid or empty origins are refused before
+changing context.
+Changing hosts clears host-dependent model caches.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 9
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
