@@ -19,6 +19,15 @@ Register-ShpMcpServer [[-Name] <String>] -Path <String> [-ToolName <String[]>] [
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
+### Url
+```
+Register-ShpMcpServer [-Name] <String> -Url <String> [-AllowLoopbackHttp] [-Header <Hashtable>]
+ [-CredentialCallback <ScriptBlock>] [-MaxResponseBytes <Int32>] [-MaxStreamEvent <Int32>]
+ [-MaxRedirect <Int32>] [-Transport <ScriptBlock>] [-ToolName <String[]>] [-MaxTool <Int32>]
+ [-ConnectTimeoutSec <Int32>] [-RequestTimeoutSec <Int32>] [-Force] [-PassThru]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
 ## DESCRIPTION
 Starts a stdio MCP server, negotiates the protocol with it, captures
 its tool list, and adds those tools to the ones Invoke-Shp offers the
@@ -58,12 +67,15 @@ privileges, and there is no sandbox.
 Its tool names and descriptions
 are untrusted input that the model reads on every round-trip, and its
 results are untrusted content.
-Set-ShpToolPolicy CANNOT gate an MCP
-call: its rules match resolved filesystem paths and leading command
-tokens, and a tool call has neither - so a policy that scopes read_file
-to one directory does nothing about an attached filesystem server.
-Use
--ToolName to attach only the tools you actually need.
+Set-ShpToolPolicy DOES gate an MCP call
+when the policy covers the Mcp kind: a call is matched on the alias and
+tool that will actually dispatch - Mcp(files/read_text_file) - and is
+deny-by-default like every covered kind.
+A policy written before that
+kind existed does not cover it and leaves MCP calls ungated, which is
+what keeps an older policy working unchanged.
+Gating is not containment
+either way, so use -ToolName to attach only the tools you actually need.
 
 ## EXAMPLES
 
@@ -88,7 +100,33 @@ Register-ShpMcpServer -Path .\.vscode\mcp.json
 
 Attaches every stdio server defined in a configuration file you named.
 
+### EXAMPLE 4
+```
+Register-ShpMcpServer -Name docs -Url https://mcp.example.com/mcp -Header @{ 'X-Api-Key' = $key }
+```
+
+Attaches a remote server over Streamable HTTP, sending only that header.
+
 ## PARAMETERS
+
+### -AllowLoopbackHttp
+Permit a loopback endpoint, including over plain http.
+Reaching a local
+development server is legitimate and has to be asked for; the opt-in
+cannot be turned into general cleartext reach, because http to anything
+that is not loopback is still refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Url
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Argument
 Arguments for the command, one array element per argument.
@@ -136,6 +174,28 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -CredentialCallback
+A scriptblock returning a bearer token already bound to this resource
+and its scopes.
+Invoked per request and never stored, written to disk or
+put on the server record.
+This is the ONLY authorization this client
+performs: it cannot run an interactive authorization-code flow and will
+not guess at a machine flow, so a 401 is reported with its challenge
+rather than answered with whatever token is in reach.
+
+```yaml
+Type: ScriptBlock
+Parameter Sets: Url
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Environment
 Environment variables to give the server.
 The child does NOT inherit
@@ -172,6 +232,73 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Header
+Headers sent with every request to this remote server, and nothing else
+is.
+No ambient credential, proxy credential or cookie travels with a
+request - a third-party endpoint is not handed your network identity
+because it asked for it.
+
+```yaml
+Type: Hashtable
+Parameter Sets: Url
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxRedirect
+Ceiling on the redirect chain of one remote request.
+
+```yaml
+Type: Int32
+Parameter Sets: Url
+Aliases:
+
+Required: False
+Position: Named
+Default value: -1
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxResponseBytes
+Ceiling on a remote response body.
+A larger reply is refused rather
+than buffered.
+
+```yaml
+Type: Int32
+Parameter Sets: Url
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxStreamEvent
+Ceiling on how many server-sent events are read while awaiting one
+response.
+
+```yaml
+Type: Int32
+Parameter Sets: Url
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -MaxTool
 Maximum number of tools to accept from the server.
 Default 64.
@@ -200,7 +327,7 @@ reading a configuration file.
 
 ```yaml
 Type: String
-Parameter Sets: Command
+Parameter Sets: Command, Url
 Aliases:
 
 Required: True
@@ -289,6 +416,50 @@ Position: Named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: True
+```
+
+### -Transport
+A caller-owned transport for the remote channel, used instead of the
+built-in one.
+Intended for testing a server contract without a socket.
+
+```yaml
+Type: ScriptBlock
+Parameter Sets: Url
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Url
+Attach a REMOTE server over Streamable HTTP instead of starting a local
+process.
+HTTPS is required and the endpoint is validated before a byte
+is sent: no embedded credentials, no fragment, and every address it
+resolves to must be publicly routable, so a model cannot be steered into
+attaching the host's own metadata service or an intranet admin
+interface.
+The approved address set is PINNED, and every later redirect
+is checked against it, so the endpoint cannot be moved by DNS after you
+approved it.
+When a Tool policy covers the Url kind, the endpoint must
+also pass its rules - an address this session may not fetch is not one
+it may attach a server from.
+
+```yaml
+Type: String
+Parameter Sets: Url
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### -WorkingDirectory

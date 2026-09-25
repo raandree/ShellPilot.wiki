@@ -8,11 +8,19 @@ Get-ShpToolPolicy [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Reads the allow/deny rule set applied to the file and shell tools by
+Reads the allow/deny rule set applied to the tools by
 Set-ShpToolPolicy.
 Returns nothing when no policy is set, which is the
 unrestricted default: every tool call is permitted, as it was before
 policies existed.
+
+Coverage is the list of rule kinds this policy actually enforces.
+Read,
+Write and Shell are always there; Url, Mcp and Tool appear when the
+policy uses them or when TrustProfile is RestrictedUnattended.
+A kind
+outside Coverage is not decided by the policy at all, which is what lets
+a policy written before those kinds existed keep working unchanged.
 
 Use it to audit what an unattended run was actually allowed to reach,
 alongside the ToolCallsDenied list on an Invoke-Shp result.
@@ -33,6 +41,14 @@ Returns the current rules, or nothing when the tools are unrestricted.
 
 Lists the rules in force.
 
+### EXAMPLE 3
+```
+Get-ShpToolPolicy | Select-Object TrustProfile, Coverage
+```
+
+Reports the posture: which profile was asked for, and which rule kinds
+it enforces.
+
 ## PARAMETERS
 
 ### CommonParameters
@@ -43,8 +59,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-### A ShellPilot.ToolPolicy with the parsed Rule set and the Source it came
-### from, or nothing when no policy is set.
+### A ShellPilot.ToolPolicy with SchemaVersion, TrustProfile, the resolved
+### Coverage, the parsed Rule set and the Source it came from, or nothing
+### when no policy is set.
 ## NOTES
 
 ## RELATED LINKS

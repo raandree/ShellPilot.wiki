@@ -5,8 +5,8 @@ fits within a token budget again, keeping the rest.
 ## SYNTAX
 
 ```
-Compress-ShpChat [[-MaxTokens] <Int32>] [[-Model] <String>] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+Compress-ShpChat [[-MaxTokens] <Int32>] [[-Model] <String>] [[-Focus] <String>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -75,7 +75,57 @@ Compress-ShpChat -MaxTokens 40000
 
 Trims the conversation to roughly 40000 estimated tokens.
 
+### EXAMPLE 4
+```
+Compress-ShpChat -Focus 'the failing deployment pipeline'
+```
+
+Trims the conversation, giving up exchanges unrelated to the deployment
+pipeline before the ones that mention it.
+
 ## PARAMETERS
+
+### -Focus
+One short caller instruction naming what this compression must try to
+keep - for example 'the widget inventory numbers'.
+It is the CALLER's
+statement of intent, never anything discovered in the conversation, and
+it is treated strictly as data: the text is split on Unicode
+letter/digit boundaries and the resulting tokens are compared
+case-insensitively for overlap.
+It is never used as a regular
+expression, a path, or executable text, and it is never added to the
+conversation - nothing the model sees changes because a Focus was given.
+
+A Focus only reorders what is given up.
+The anchors are unchanged: the
+newest exchange is still kept, the first exchange is still surrendered
+last, and exchanges are still dropped whole.
+Between the anchors, an
+exchange sharing no token with the Focus is dropped before one that
+does; ties keep the oldest-first order, so an unbound Focus behaves
+exactly as before.
+
+The Focus is redacted before it is reported or traced, and the redacted
+form is what the tokens are taken from, so a secret pasted into a Focus
+is neither echoed back nor used as a search key.
+At most 1024
+characters; whitespace-only is refused.
+Redaction and validation both
+run before anything is removed, so a refusal leaves the conversation
+exactly as it was.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 3
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -MaxTokens
 Estimated-token budget the stored conversation must fit within.
@@ -157,8 +207,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### System.Management.Automation.PSCustomObject
 ### A ShellPilot.ChatCompressionReport with MaxTokens and where it came from,
 ### the estimate before and after, how many exchanges and turns were removed,
-### whether the first exchange had to be given up, and whether the
-### conversation now fits.
+### whether the first exchange had to be given up, whether the conversation
+### now fits, and the redacted Focus with how many exchanges matched it and
+### how many of those survived.
 ## NOTES
 
 ## RELATED LINKS

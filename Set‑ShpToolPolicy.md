@@ -5,13 +5,14 @@ Scopes what the file and shell tools may reach, for the current session.
 
 ### Rule (Default)
 ```
-Set-ShpToolPolicy [-Rule] <String[]> [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Set-ShpToolPolicy [[-Rule] <String[]>] [-TrustProfile <String>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```
-Set-ShpToolPolicy -Path <String> [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-ShpToolPolicy -Path <String> [-TrustProfile <String>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -32,6 +33,9 @@ Rules are written as Kind(argument), after the GitHub Copilot CLI:
     Read(<path>)    read_file, list_directory, glob_files, grep_files and edit_file
     Write(<path>)   write_file, edit_file and create_directory
     Shell(<command prefix>)  run_command
+    Url(<address prefix>)    fetch_url
+    Mcp(<alias>/<tool>)      one attached MCP server's tools
+    Tool(<name>)             every other named tool, including user tools
 
 edit_file requires both Read and Write rules covering the same resolved
 path, because its match results reveal content even for a no-op edit.
@@ -43,6 +47,19 @@ A leading !
 makes a rule a deny, and any matching deny beats every
 matching allow - so 'Read(./**)' with '!Read(./.git/**)' reads the tree
 except its history.
+That precedence is the same for every kind.
+
+COVERAGE IS STAGED.
+Read, Write and Shell are enforced by every policy,
+as they always were.
+Url, Mcp and Tool are enforced only when the policy
+actually uses that kind, or when -TrustProfile RestrictedUnattended asks
+for all of them.
+A policy written before those kinds existed therefore
+keeps working unchanged: adding a kind must never retroactively deny a
+tool the caller's rules never mentioned.
+Get-ShpToolPolicy reports the
+resolved Coverage so an unattended run can assert its own posture.
 
 Paths accept * for one segment and ** for any depth, and are matched on
 the absolute, link-resolved path rather than the string the model
@@ -57,6 +74,28 @@ say, because 'git status; curl ...' would otherwise pass a rule that
 only ever meant 'git status'.
 A Shell rule constrains WHICH program
 runs, not what it does: it is a coarse control, not a sandbox.
+
+Url rules take the same wildcards and are matched on the normalised
+address - lower-cased scheme and punycode host, default port dropped,
+dot segments collapsed, query and fragment ignored - so one target has
+one spelling.
+An address carrying userinfo credentials is refused
+outright.
+A Url rule decides WHICH address may be fetched; the
+private-network guard on fetch_url is a separate control that still
+applies.
+
+Mcp rules name the server alias and the tool as the server knows it,
+never the namespaced name the model sees, so a model cannot reach a
+different server by inventing a name.
+'Mcp(files/*)' and the shorthand
+'Mcp(files)' cover one server; 'Mcp(*)' covers every attached server.
+
+Tool rules match a tool name exactly, with * as a wildcard.
+They cover
+everything the other kinds do not: ask_user, load_skill,
+load_instruction, manage_todo_list, search_tools and every user tool
+registered with Register-ShpTool.
 
 The policy is session state, not a per-call parameter, on purpose.
 A
@@ -90,6 +129,14 @@ A Write rule alone
 permits write_file, but not edit_file.
 
 ### EXAMPLE 3
+```
+Set-ShpToolPolicy -TrustProfile RestrictedUnattended -Rule @('Read(./src/**)', 'Url(https://docs.example.com/**)')
+```
+
+The restricted unattended posture: reads under src and fetches under one
+documentation site, and denies every other tool, server and address.
+
+### EXAMPLE 4
 ```
 Set-ShpToolPolicy -Path ./triage-policy.txt
 ```
@@ -126,9 +173,33 @@ Type: String[]
 Parameter Sets: Rule
 Aliases:
 
-Required: True
+Required: False
 Position: 1
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TrustProfile
+The posture the policy starts from.
+Legacy is the default and enforces
+Read, Write and Shell plus whichever further kinds the rules use.
+RestrictedUnattended enforces every kind, so a tool call runs only when
+a rule grants it; it seeds allow rules for manage_todo_list and
+search_tools, which read and record nothing outside the turn, and denies
+everything else until you add rules.
+It is never applied implicitly -
+an existing caller keeps the Legacy posture unless this parameter names
+another.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Legacy
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

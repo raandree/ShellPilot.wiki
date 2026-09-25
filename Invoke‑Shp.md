@@ -7,38 +7,42 @@ Sends a prompt to GitHub Copilot and returns the response with usage and cost.
 ```
 Invoke-Shp [-Model <String>] -Prompt <String> [-SystemPrompt <String>] [-AppendSystemPrompt <String>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
- [-Mode <String>] [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
- [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserPrompts]
- [-DisableRedaction] [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
- [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>] [-ReasoningEffort <String>]
- [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
- [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
- [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-EventStream <String>] [-AsJob]
- [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry]
- [-RequestTransport <ScriptBlock>] [-RequestLimits <Hashtable>] [-RequestTokenCounter <ScriptBlock>]
- [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-GitHubHost <String>] [-EditorVersion <String>] [-PluginVersion <String>]
- [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+ [-Mode <String>] [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-ContextReport]
+ [-ToolResultSpillRoot <String>] [-ToolResultSpillThresholdChars <Int32>] [-SaveChatPath <String>]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>]
+ [-DisableUserPrompts] [-DisableRedaction] [-NonInteractive] [-ShowThinking] [-DisableStreaming]
+ [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>]
+ [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
+ [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>]
+ [-JsonSchema <String>] [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents]
+ [-EventStream <String>] [-TraceParent <String>] [-AsJob] [-UseServerSideState] [-ApiBase <String>]
+ [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry] [-RequestTransport <ScriptBlock>]
+ [-ToolCallControl <Hashtable>] [-ExecutionContract <ScriptBlock>] [-RequestLimits <Hashtable>]
+ [-RequestTokenCounter <ScriptBlock>] [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PromptFromFile
 ```
 Invoke-Shp [-Model <String>] -Prompt <String> [-AppendSystemPrompt <String>] [-SystemPromptPath <String[]>]
  [-InstructionPath <String[]>] [-InstructionRoot <String[]>] [-SkillPath <String[]>] [-DisableBrowsing]
- [-Mode <String>] [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
- [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserPrompts]
- [-DisableRedaction] [-NonInteractive] [-ShowThinking] [-DisableStreaming] [-MaxToolIterations <Int32>]
- [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>] [-ReasoningEffort <String>]
- [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>] [-Seed <Int32>] [-History <Object[]>]
- [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>] [-JsonSchema <String>]
- [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents] [-EventStream <String>] [-AsJob]
- [-UseServerSideState] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry]
- [-RequestTransport <ScriptBlock>] [-RequestLimits <Hashtable>] [-RequestTokenCounter <ScriptBlock>]
- [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>]
- [-TokenPath <String>] [-GitHubHost <String>] [-EditorVersion <String>] [-PluginVersion <String>]
- [-UserAgent <String>] [-IntegrationId <String>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+ [-Mode <String>] [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-ContextReport]
+ [-ToolResultSpillRoot <String>] [-ToolResultSpillThresholdChars <Int32>] [-SaveChatPath <String>]
+ [-AllowPrivateNetwork] [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>]
+ [-DisableUserPrompts] [-DisableRedaction] [-NonInteractive] [-ShowThinking] [-DisableStreaming]
+ [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-FailOn <String[]>]
+ [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>] [-TopP <Double>]
+ [-Seed <Int32>] [-History <Object[]>] [-Image <String[]>] [-Attachment <String[]>] [-ResponseFormat <String>]
+ [-JsonSchema <String>] [-DisableUserTools] [-DisableMcp] [-DisableTodoList] [-DisableProgressEvents]
+ [-EventStream <String>] [-TraceParent <String>] [-AsJob] [-UseServerSideState] [-ApiBase <String>]
+ [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-NoAutomaticRetry] [-RequestTransport <ScriptBlock>]
+ [-ToolCallControl <Hashtable>] [-ExecutionContract <ScriptBlock>] [-RequestLimits <Hashtable>]
+ [-RequestTokenCounter <ScriptBlock>] [-RequestBudgetMode <String>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>] [-EditorVersion <String>]
+ [-PluginVersion <String>] [-UserAgent <String>] [-IntegrationId <String>] 
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -370,6 +374,10 @@ Accept wildcard characters: False
 Override the API base URL for this call (opt-in alternative backend).
 Falls back to the session context (Set-ShpContext) and then to the
 Copilot session endpoint.
+An alternative backend resolves no GitHub
+OAuth token and exchanges no Copilot Session token, so it needs no
+GitHub sign-in and can never be sent a Session token; supply its own
+credential with Set-ShpContext -ApiKey or $env:SHELLPILOT_API_KEY.
 
 ```yaml
 Type: String
@@ -484,6 +492,31 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ContextReport
+Attach a Context report to the result, attributing the estimated
+outgoing Context tokens of the request this Turn actually made to the
+system content, the caller's instructions, the Skill and Instruction
+catalogs, the offered Tool schemas, attachments, the conversation, the
+prompt and the Tool results, under one documented estimator.
+Off by
+default and purely local: it adds no request and no round-trip.
+The
+result carries the report on ContextReport, which is $null without the
+switch.
+See Get-ShpContextReport for the same accounting before a call.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -791,6 +824,10 @@ run_command tool-call event records the tool name and the policy
 decision but never the command line, which is where a credential
 passed on a command line would otherwise land.
 
+Every record also carries the call's trace identity - traceId, spanId,
+parentSpanId, runId and turnId - so the stream translates into spans
+with ConvertTo-ShpOtelTrace without a correlation table.
+
 ```yaml
 Type: String
 Parameter Sets: (All)
@@ -811,6 +848,42 @@ a withdrawn tool receives the existing disabled-tool denial.
 
 ```yaml
 Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ExecutionContract
+Caller-supplied execution and containment contract for the four
+dispatch paths that act outside this process: the Terminal tool, a file
+mutation (write_file, edit_file, create_directory), a User tool and an
+MCP tool.
+Read-only tools stay on the native path.
+
+The scriptblock receives one typed, versioned, detached request naming
+the kind of work, the resolved target and the effective arguments, and
+returns either @{ Executed = $true; Result = '<string>' } or
+@{ Denied = $true; Reason = '...' }.
+It sees only work the Tool policy
+and any decision control already allowed, so it cannot widen either.
+
+THIS IS A SEAM, NOT A SANDBOX.
+ShellPilot provides no process, file
+system or network isolation of its own; the contract is where a caller
+connects their own containment - a container, a constrained runspace, a
+broker process, a jump host.
+Unbound, dispatch stays exactly the native
+path it has always been.
+Bound, a contract that fails is a refused
+dispatch: there is deliberately no fallback to native execution.
+
+```yaml
+Type: ScriptBlock
 Parameter Sets: (All)
 Aliases:
 
@@ -848,12 +921,17 @@ Error id ShpNoContent.
 Tested on the
   Content member you receive, so a turn that wrote files and returned no
   message does NOT trip it: the file-work summary counts as content.
-- SchemaMismatch - -JsonSchema was supplied and the reply did not parse,
-  leaving ContentObject null.
+- SchemaMismatch - -JsonSchema was supplied and the reply either did not
+  parse, leaving ContentObject null, or parsed and then broke the
+  schema.
 Error id ShpSchemaMismatch.
-Armed by
-  -JsonSchema only; -ResponseFormat json_object on its own has no schema
-  to mismatch.
+Armed by -JsonSchema only;
+  -ResponseFormat json_object on its own has no schema to mismatch.
+  Conformance is checked locally against a documented subset of JSON
+  Schema.
+A schema using keywords outside that subset is reported as
+  unchecked on ContentSchemaChecked and never trips this condition,
+  because no mismatch was established.
 
 Conditions are tested in the order listed and the first match throws, so
 an empty reply under -FailOn NoContent, SchemaMismatch reports
@@ -1046,6 +1124,15 @@ a structured reply (parsed onto ContentObject) and takes precedence over
 -ResponseFormat.
 Uses the chat API shape.
 
+The reply is checked LOCALLY against the schema, because a reply that
+parses as JSON is not the same thing as a reply that matches what was
+asked for.
+The result reports ContentSchemaChecked, ContentSchemaValid
+and ContentSchemaError.
+A schema using keywords outside the local
+validator's subset - $ref, composition, conditional - is reported as
+unchecked rather than as conforming.
+
 ```yaml
 Type: String
 Parameter Sets: (All)
@@ -1224,7 +1311,9 @@ category switches can narrow it further.
 A preset is a convenience, not an enforcement boundary.
 It intersects
 existing Tool policy checks and never replaces or mutates session policy.
-MCP tools are not covered by Tool policy and are therefore withheld.
+MCP tools are withheld because an attached server is third-party
+dispatch, not because Tool policy cannot see them: a policy covering the
+Mcp kind gates them by alias and tool.
 Reads and fetches still run with caller privileges; there is no containment.
 
 ```yaml
@@ -1531,6 +1620,32 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SaveChatPath
+Append the Session chat to a caller-named checkpoint store after the
+Turn succeeds, so the conversation can be resumed, rolled back, or
+forked later with Restore-ShpChat.
+Nothing is discovered or defaulted,
+the turns are redacted on the way to disk, and the store is never
+pruned - retention is yours.
+
+Refused with -AsJob, whose Session chat is its own runspace's rather
+than yours, and with -History, which is a stateless call with no
+Session chat to checkpoint.
+Both refusals happen before any credential
+work.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Seed
 Best-effort determinism hint: repeated requests with the same seed,
 prompt and sampling settings aim to return the same reply.
@@ -1751,6 +1866,101 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ToolCallControl
+Caller-supplied pre and post Tool-call decision controls.
+A hashtable
+with optional SchemaVersion, PreToolCall, PostToolCall, FailPosture and
+PolicyId; at least one hook is required.
+A hook is a scriptblock or the
+name of a command, never a file this module discovers.
+
+The hook receives one typed, versioned, detached request carrying the
+phase, the run, turn, request and Tool-call identifiers, the Tool name
+with its origin and trust stamp, the original and effective arguments,
+and - in the post phase - the Tool result.
+It returns one record:
+@{ Decision = 'allow' }, @{ Decision = 'deny'; Reason = ...
+}, or
+@{ Decision = 'modify'; Arguments = ...
+} in the pre phase and
+@{ Decision = 'modify'; Result = ...
+} in the post phase.
+
+A pre-call control is consulted only for a call the Tool policy has
+ALREADY allowed, so it can narrow what runs and never widen it.
+Rewritten arguments are re-checked against the Tool policy before
+dispatch.
+Anything the control cannot answer cleanly - a throw, no
+reply, several replies, an unknown decision, a modify with no payload -
+is a control failure and resolves by FailPosture: Closed (the default)
+denies the call, Open lets it proceed unchanged.
+Either way it is
+recorded.
+Every decision produces a bounded receipt on the result's
+ToolCallDecisions and a tool.decision Event record; receipts carry
+identities, the decision and argument hashes, never argument values.
+
+```yaml
+Type: Hashtable
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ToolResultSpillRoot
+An existing, caller-owned directory to write oversized Tool results to
+instead of truncating them.
+Off by default; nothing is discovered,
+defaulted, or created, and the default cap and its
+"...[truncated, original N chars]" marker are unchanged when the
+parameter is unbound.
+
+Bound, an oversized result from any producer - a file read, a fetched
+page, the Terminal tool, a User tool, an MCP tool, or an execution
+contract - is redacted, written atomically with a schema version and
+private permissions where the platform supports them, and replaced in
+the conversation by a handle carrying the path, the SHA-256, the full
+length and a bounded preview.
+Nothing is ever pruned: retention is
+yours.
+A failed write raises a terminating error rather than quietly
+truncating, and the message says the Tool already ran.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ToolResultSpillThresholdChars
+The length at which a result is spilled rather than sent whole.
+Defaults to the same figure as the built-in Tool result cap.
+Ignored
+without ToolResultSpillRoot.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -TopP
 Nucleus-sampling cutoff between 0 and 1: the model considers only the
 tokens making up the top TopP of the probability mass.
@@ -1772,6 +1982,28 @@ Aliases:
 Required: False
 Position: Named
 Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TraceParent
+Continue an inbound W3C traceparent
+('00-<32 hex trace>-<16 hex span>-<2 hex flags>') instead of starting a
+new trace.
+This is what puts a Batch item, a Job or a Subagent under
+the span that dispatched it.
+A malformed value is refused before the
+call spends anything, because a silently fresh trace produces an export
+that looks complete and is not.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

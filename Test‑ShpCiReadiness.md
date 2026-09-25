@@ -28,11 +28,14 @@ readiness check with named issues.
 
 Ready is true when a credential resolves AND the backend gate lets the
 call through.
-It is not a promise that the endpoint answers or that the
-credential is still valid - only a network call can establish either,
-and this cmdlet deliberately makes none.
-Issue carries one line per
-problem found, in the words the fix is written in.
+An Alternative backend needs no GitHub credential at all,
+so its TokenSource is reported as NotRequired and readiness turns only
+on the backend gate.
+Ready is not a promise that the endpoint answers or
+that the credential is still valid - only a network call can establish
+either, and this cmdlet deliberately makes none.
+Issue carries one line
+per problem found, in the words the fix is written in.
 
 No secret is returned.
 The credential is reported by SOURCE only, the API
@@ -139,7 +142,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-### IsCI, TokenSource, Backend, ApiBase (redacted), BackendSource,
+### IsCI, TokenSource (a resolved source, None, or NotRequired for an
+### Alternative backend), Backend, ApiBase (redacted), BackendSource,
 ### ApiKeySource, NonInteractive, NonInteractiveSource, CanPrompt,
 ### CopilotBackendAllowedInCI, Ready and Issue.
 ## NOTES

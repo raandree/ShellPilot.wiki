@@ -11,15 +11,24 @@ Request-ShpEmbedding [-Text] <String[]> [[-Model] <String>] [[-TokenPath] <Strin
 ```
 
 ## DESCRIPTION
-Obtains a Copilot session token and posts the supplied text to the
-embeddings endpoint, returning one object per input carrying its vector.
-Combine the vectors with Get-ShpCosineSimilarity to rank texts by
-semantic similarity for search or retrieval-augmented prompting.
-Text
-can be supplied from the pipeline; all inputs are sent in a single
-request.
-If the backend does not expose an embeddings endpoint the call
-throws with a clear message.
+Posts the supplied text to the resolved backend's embeddings endpoint
+and returns one object per input carrying its vector.
+Combine the
+vectors with Get-ShpCosineSimilarity to rank texts by semantic
+similarity for search or retrieval-augmented prompting.
+Text can be
+supplied from the pipeline; all inputs are sent in a single request.
+If
+the backend does not expose an embeddings endpoint the call throws with
+a clear message.
+
+Credentials follow the backend.
+The default Copilot backend exchanges a
+Session token as it always has.
+An Alternative backend (Set-ShpContext
+-ApiBase / SHELLPILOT_API_BASE) reads no OAuth token and exchanges no
+Session token, so no Copilot credential can reach it, and an embedding
+against a local endpoint needs no GitHub sign-in at all.
 
 ## EXAMPLES
 
@@ -58,6 +67,8 @@ Accept wildcard characters: False
 HTTPS GitHub.com or Enterprise Cloud GHE.com authentication origin.
 Explicit value wins over Session context and SHELLPILOT_GITHUB_HOST.
 The service-returned API endpoint is preserved for the embedding request.
+Accepted and ignored for an Alternative backend, which authenticates
+nothing through GitHub.
 
 ```yaml
 Type: String
@@ -210,6 +221,8 @@ Omit it to resolve the
 token by the module's precedence: the session context
 (Set-ShpContext -GitHubToken), then $env:SHELLPILOT_GITHUB_TOKEN, then
 the default token file written by Initialize-Shp.
+Accepted and ignored
+for an Alternative backend, which needs no GitHub credential.
 
 ```yaml
 Type: String

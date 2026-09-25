@@ -9,12 +9,14 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-AppendSystemPrompt <String>] [-InstructionPath <String[]>] [-InstructionRoot <String[]>]
  [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
  [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
- [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
- [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserTools]
- [-DisableTodoList] [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>]
- [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>]
- [-FailBatchOnAnyItem] [-AsJob] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>]
+ [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-ContextReport]
+ [-ToolResultSpillRoot <String>] [-ToolResultSpillThresholdChars <Int32>] [-AllowPrivateNetwork]
+ [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>]
+ [-ToolCallControl <Hashtable>] [-ExecutionContract <ScriptBlock>] [-DisableUserTools] [-DisableTodoList]
+ [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>]
+ [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>] [-FailBatchOnAnyItem] [-AsJob]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>] [-TraceParent <String>]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -24,12 +26,14 @@ Invoke-ShpBatch -Prompt <Object[]> [-ThrottleLimit <Int32>] [-Model <String>] [-
  [-AppendSystemPrompt <String>] [-InstructionPath <String[]>] [-InstructionRoot <String[]>]
  [-SkillPath <String[]>] [-ReasoningEffort <String>] [-MaxOutputTokens <Int32>] [-Temperature <Double>]
  [-TopP <Double>] [-Seed <Int32>] [-ResponseFormat <String>] [-JsonSchema <String>] [-DisableBrowsing]
- [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-AllowPrivateNetwork]
- [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>] [-DisableUserTools]
- [-DisableTodoList] [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>]
- [-MaxContextWindowTokens <Int32>] [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>]
- [-FailBatchOnAnyItem] [-AsJob] [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>]
- [-RetryDelaySec <Int32>] [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>]
+ [-Tool <String[]>] [-ExcludeTool <String[]>] [-DeferredToolLoading] [-ContextReport]
+ [-ToolResultSpillRoot <String>] [-ToolResultSpillThresholdChars <Int32>] [-AllowPrivateNetwork]
+ [-DisableFileAccess] [-DisableTerminal] [-CommandEnvironmentVariable <String[]>]
+ [-ToolCallControl <Hashtable>] [-ExecutionContract <ScriptBlock>] [-DisableUserTools] [-DisableTodoList]
+ [-DisableRedaction] [-NonInteractive] [-MaxToolIterations <Int32>] [-MaxContextWindowTokens <Int32>]
+ [-MaxBudgetUSD <Double>] [-MaxBatchBudgetUSD <Double>] [-FailOn <String[]>] [-FailBatchOnAnyItem] [-AsJob]
+ [-ApiBase <String>] [-TimeoutSec <Int32>] [-MaxRetryCount <Int32>] [-RetryDelaySec <Int32>]
+ [-NetworkOutageToleranceSec <Int32>] [-TokenPath <String>] [-GitHubHost <String>] [-TraceParent <String>]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -270,6 +274,27 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ContextReport
+Forward Context accounting to each item, including batches run with
+AsJob.
+Every item result then carries its own ContextReport attributing
+that item's estimated outgoing Context tokens by source.
+It is local
+accounting: no extra request, no shared state between workers, and no
+change to what any item sends.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -DeferredToolLoading
 Forward opt-in deferred Tool schema loading to each item, including
 batches run with AsJob.
@@ -408,6 +433,26 @@ Exclusion wins; unknown names are refused by the worker.
 
 ```yaml
 Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ExecutionContract
+Forward a caller-supplied execution and containment contract to every
+item.
+Same contract as Invoke-Shp -ExecutionContract, with the same
+concurrency requirement as ToolCallControl.
+ShellPilot supplies no
+sandbox of its own; this is where a caller connects theirs.
+
+```yaml
+Type: ScriptBlock
 Parameter Sets: (All)
 Aliases:
 
@@ -963,6 +1008,68 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ToolCallControl
+Forward a caller-supplied pre/post Tool-call decision control to every
+item.
+Same contract as Invoke-Shp -ToolCallControl, including the
+fail-closed default.
+The control runs inside the worker runspace and is
+invoked concurrently by as many workers as the throttle allows, so it
+must be safe to call from several runspaces at once and must not rely
+on state private to the calling session.
+
+```yaml
+Type: Hashtable
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ToolResultSpillRoot
+Forward a caller-owned Tool-result spill root to each item, including
+batches run with AsJob.
+Every worker writes into the same directory;
+file names carry each item's own run, turn and call identifiers, so
+concurrent workers do not collide and no worker overwrites another's
+result.
+Unbound, every item truncates oversized results exactly as
+before.
+Retention of the directory is yours; nothing is pruned.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ToolResultSpillThresholdChars
+Forward the spill threshold to each item.
+Ignored without
+ToolResultSpillRoot.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -TopP
 Nucleus-sampling cutoff between 0 and 1, applied to every item.
 An
@@ -976,6 +1083,24 @@ Aliases:
 Required: False
 Position: Named
 Default value: 0
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TraceParent
+Continue an inbound W3C traceparent, so every item's Event records land
+under the span that dispatched the batch rather than starting N
+unrelated traces.
+Each item still gets its own run id and its own span.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
